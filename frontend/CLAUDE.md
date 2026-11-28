@@ -21,7 +21,7 @@ npm run build
 npm run preview
 ```
 
-The frontend has no automated tests; the backend API tests run with `cd ../backend && npm test`. There is no linter configured.
+`npm test` runs `utils/*.test.ts` with Node's built-in runner (Node 22.18+, no extra packages; imports need `.ts` extensions and `import type`). The backend API tests run with `cd ../backend && npm test`. There is no linter configured.
 
 ## Environment Setup
 
@@ -35,7 +35,7 @@ This is a React 19 + TypeScript SPA built with Vite. OCR, products and users are
 
 The validation workflow is a two-step OCR pipeline (Gemini on the backend, local OCR fallback when Gemini is unreachable):
 1. **Step 1 – Barcode scan**: User uploads/captures a product image → `imageExtractionService.extractProductInfoFromImage()` returns `{barcode, productName, engine}` → `databaseService.findProductsByBarcode()` looks up the product.
-2. **Step 2 – Batch code scan**: User uploads/captures the batch info image → `imageExtractionService.extractBatchCodeFromImage()` returns `{batchCode, productionDate, expiryDate, price, batchInfoText, engine}` → `ValidatorPage` calls `validateFullCode()` in [utils/validateProduct.ts](utils/validateProduct.ts), which verifies the **entire** printed code block against the master record: batch-code format, MRP/price, shelf-life (expiry − production vs. stored `shelfLife`), date presence/order, and a per-line generalized (#/@) comparison of the info block. Each sub-check returns a pass/fail with expected-vs-found values, surfaced in `ResultModal`.
+2. **Step 2 – Batch code scan**: User uploads/captures the batch info image → `imageExtractionService.extractBatchCodeFromImage()` returns `{batchCode, productionDate, expiryDate, price, batchInfoText, engine}` → `ValidatorPage` calls `validateFullCode()` in [utils/validateProduct.ts](utils/validateProduct.ts), which verifies the **entire** printed code block against the master record: batch-code format, MRP/price, shelf-life (expiry must be exactly production + stored `shelfLife`, no tolerance), date presence/order, and a per-line generalized (#/@) comparison of the info block. Each sub-check returns a pass/fail with expected-vs-found values, surfaced in `ResultModal`.
 
 ### Batch Number Format Convention
 

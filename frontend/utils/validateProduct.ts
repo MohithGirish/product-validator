@@ -4,7 +4,7 @@
 // a line-by-line comparison of the printed info block. Checks marked 'info'
 // are shown but don't change the overall verdict.
 
-import { ProductData, ValidationCheck } from '../types';
+import type { ProductData, ValidationCheck } from '../types';
 
 /** Build a regex from a batch-number format string (# = digit, @ = uppercase letter, else literal). */
 export const buildFormatRegex = (format: string): RegExp | null => {
@@ -61,6 +61,16 @@ const LINE_MATCH_THRESHOLD = 0.5;
 
 const parseUtcDate = (dateStr: string | undefined | null): Date | null => {
   if (!dateStr) return null;
+  // Read ISO dates (YYYY-MM-DD or YYYY-MM, with or without a time) by their
+  // written parts. new Date() reads some of these as UTC, and a local-time read
+  // then moves the day back in timezones behind UTC. A day the month doesn't
+  // have (31 Sep) is unreadable, not rolled over to the next month.
+  const iso = dateStr.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+  if (iso) {
+    const [year, month, day] = [Number(iso[1]), Number(iso[2]), Number(iso[3] ?? 1)];
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+  }
   const parsed = new Date(dateStr);
   if (isNaN(parsed.getTime())) return null;
   return new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
@@ -77,15 +87,16 @@ const parsePriceNumber = (price: string | undefined | null): number | null => {
 };
 
 /**
- * Convert a product's expected shelf-life into a tolerance window in days.
- * Months are treated as ~30.44 days; we allow ±2 days for day-based and
- * roughly ±half-a-month for month-based specs to absorb rounding/date drift.
+ * Returns the exact expiry date for a production date and shelf life. Months are
+ * calendar months; a day that doesn't exist in the target month becomes that
+ * month's last day (31 Aug + 6 months = 28/29 Feb).
  */
-const shelfLifeToDays = (shelfLife: number, unit: 'days' | 'months'): { days: number; tolerance: number } => {
-  if (unit === 'months') {
-    return { days: Math.round(shelfLife * 30.44), tolerance: Math.max(2, Math.round(shelfLife * 2)) };
-  }
-  return { days: shelfLife, tolerance: 2 };
+const expectedExpiryUtc = (prod: Date, shelfLife: number, unit: 'days' | 'months'): Date => {
+  if (unit === 'days') return new Date(prod.getTime() + shelfLife * 24 * 60 * 60 * 1000);
+  const year = prod.getUTCFullYear();
+  const month = prod.getUTCMonth() + shelfLife;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(prod.getUTCDate(), lastDay)));
 };
 
 export interface FullValidationInput {
@@ -106,7 +117,7 @@ export interface FullValidationResult {
 
 /**
  * Verify the ENTIRE printed code block against the product's master record:
- * batch-code format, MRP, shelf-life (expiry − production), date validity,
+ * batch-code format, MRP, shelf-life (expiry exactly production + shelf life), date validity,
  * and a per-line generalized comparison of the info block.
  */
 export const validateFullCode = (input: FullValidationInput): FullValidationResult => {
@@ -182,22 +193,24 @@ export const validateFullCode = (input: FullValidationInput): FullValidationResu
     failures.push('Expiry date is not after the production date.');
   }
 
-  // 5. Shelf-life: (expiry − production) should match the product's declared shelf-life.
+  // 5. Shelf-life: expiry must be exactly production + the declared shelf-life, no tolerance.
   if (product.shelfLife != null && product.shelfLifeUnit && datesOrdered) {
     const actualDays = differenceInDaysUtc(prod!, exp!);
-    const { days: expectedDays, tolerance } = shelfLifeToDays(product.shelfLife, product.shelfLifeUnit);
-    const shelfOk = Math.abs(actualDays - expectedDays) <= tolerance;
+    const expectedExp = expectedExpiryUtc(prod!, product.shelfLife, product.shelfLifeUnit);
+    // A mistyped huge shelf life lands outside the Date range; fail, don't throw.
+    const expectedExpStr = isNaN(expectedExp.getTime()) ? 'out of range' : expectedExp.toISOString().slice(0, 10);
+    const shelfOk = exp!.getTime() === expectedExp.getTime();
     checks.push({
       key: 'shelfLife',
       label: 'Shelf Life',
       passed: shelfOk,
-      expected: `${product.shelfLife} ${product.shelfLifeUnit} (~${expectedDays}d)`,
-      actual: `${actualDays} days`,
+      expected: `${product.shelfLife} ${product.shelfLifeUnit} → expiry ${expectedExpStr}`,
+      actual: `${expiryDate} (${actualDays} days)`,
       severity: 'required',
     });
     if (!shelfOk) {
       failures.push(
-        `Date gap of ${actualDays} days does not match the expected shelf life of ${product.shelfLife} ${product.shelfLifeUnit}.`
+        `Expiry date ${expiryDate} does not match the expected ${expectedExpStr} (${product.shelfLife} ${product.shelfLifeUnit} after production).`
       );
     }
   }
