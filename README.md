@@ -73,6 +73,7 @@ factory-product-code-validator/
 │   │   └── imageExtractionService.ts # Calls the OCR endpoints
 │   ├── utils/
 │   │   ├── validateProduct.ts  # Full-code validation logic
+│   │   ├── validateProduct.test.ts # Shelf-life check tests (npm test)
 │   │   ├── exportUtils.ts      # CSV download
 │   │   └── imageUtils.ts       # Shrinks photos for history (thumbnail + full size)
 │   ├── constants.ts            # Offline seed data for localStorage
@@ -86,7 +87,7 @@ factory-product-code-validator/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 18+ to run the app; 22.18+ to run the frontend tests
 - Python 3.8+ (optional — for PaddleOCR; Tesseract is the automatic fallback)
 
 ### 1. Install dependencies
@@ -272,7 +273,7 @@ On the second step, the app verifies the **entire** printed code block against t
 | **Batch Code Format** | The batch number matches the product's `batchNumberFormat` pattern | Yes |
 | **MRP / Price** | The printed price matches the product's stored MRP (when applicable) | Yes |
 | **Production / Expiry Dates** | Both dates are present and expiry is after production | Yes |
-| **Shelf Life** | `expiry − production` matches the stored shelf life (within tolerance) | Yes |
+| **Shelf Life** | Expiry is **exactly** production + the stored shelf life, no tolerance (one day off fails). Months are calendar months; a day the target month doesn't have becomes its last day (31 Aug + 6 months = 28 Feb) | Yes |
 | **Info Block Lines** | Per-line, OCR-tolerant comparison of the printed block against the reference | Informational only |
 
 The result modal shows each check with its **expected vs. found** values. Informational checks never fail an otherwise-valid product on their own.
@@ -342,9 +343,12 @@ All routes except login and health need `Authorization: Bearer <token>`. The OCR
 
 ```bash
 cd backend && npm test
+cd frontend && npm test
 ```
 
-Starts the real server against a temporary SQLite file for each test and checks sign-in, sessions, password hashing (including converting old plain-text passwords), access control, history, and the existing product and account rules. No external service is called.
+The frontend tests check the shelf-life rule (exact expiry, day- and month-based) using Node's built-in test runner, so they need Node 22.18 or later and nothing else.
+
+The backend tests start the real server against a temporary SQLite file for each test and checks sign-in, sessions, password hashing (including converting old plain-text passwords), access control, history, and the existing product and account rules. No external service is called.
 
 ## Scripts
 
@@ -359,5 +363,6 @@ Starts the real server against a temporary SQLite file for each test and checks 
 | `cd backend && npm run db:reset` | Delete the **local** SQLite file (`backend/data/app.db`) so it's recreated + reseeded on next start. Does **not** affect a Turso database — reset that from the Turso dashboard. |
 | `cd backend && npm run ocr:paddle:check` | Verify PaddleOCR installation |
 | `cd backend && npm test` | Run the API tests |
+| `cd frontend && npm test` | Run the shelf-life check tests |
 
-No linter or formatter is configured yet, and the frontend has no automated tests.
+No linter or formatter is configured yet.

@@ -9,7 +9,8 @@
     "dev:backend": "node --watch ../backend/server.js",
     "dev:full": "concurrently -n backend,frontend -c bgBlue.white,bgGreen.white \"node ../backend/server.js\" \"vite --port 3002\"",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test utils/*.test.ts"
   },
   "dependencies": {
     "factory-product-code-validator-workspace": "file:..",
