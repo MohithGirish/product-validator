@@ -28,7 +28,7 @@ Live deployment: Render (`product-validator-7i2l.onrender.com`).
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS (CDN) |
 | Backend | Node.js, Express |
 | Database | libSQL — [Turso](https://turso.tech) (cloud) in production; local SQLite file as fallback (`@libsql/client`) |
-| Primary OCR | Google Gemini API (`gemini-3.8-flash`) |
+| Primary OCR | Google Gemini API (`gemini-4-hydrogen`) |
 | Fallback OCR | PaddleOCR (Python) → Tesseract.js |
 | Barcode decoding | ZXing (`@zxing/library`) |
 | Image processing | Sharp |
@@ -131,7 +131,7 @@ If the `TURSO_*` vars are blank, the app stores data in a local SQLite file (`ba
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | — | Enables cloud OCR. Blank = local OCR only |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini model. If Google retires the model, every OCR request fails with `404 Not Found` — change it here (and on your host) |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Gemini model. If Google retires the model, every OCR request fails with `404 Not Found`; if it is overloaded you get `503 ... high demand` — either way, change it here (and on your host) |
 | `GEMINI_TIMEOUT_MS` | `30000` | Gemini request timeout; a timeout triggers the local-OCR fallback |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | — | Turso database. Blank = local SQLite file |
 | `OCR_ENGINE` | `paddle` | Local OCR engine: `paddle` (PaddleOCR → Tesseract) or `tesseract` |
