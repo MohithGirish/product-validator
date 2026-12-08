@@ -18,18 +18,19 @@ Settings are read from `../.env.local` (see `../.env.example`).
 
 | File | What it does |
 |---|---|
-| `server.js` | Routes, session checks (`requireAuth`, admin-only routes) and history endpoints. Sends each OCR request to Gemini, falling back to local OCR only when Gemini is unreachable |
+| `server.js` | Routes, session checks (`requireAuth`, admin-only routes) and history endpoints. Sends each OCR request to Gemini, falling back to local OCR only when Gemini is unavailable (network, timeout, or a 5xx outage after one retry) |
 | `db.js` | libSQL client (Turso when `TURSO_DATABASE_URL` is set, else `data/app.db`), schema, seeding, products, users (scrypt-hashed passwords), sessions, validation history |
-| `test/api.test.js` | End-to-end API tests (`npm test`) |
-| `geminiOcr.js` | Cloud OCR with Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL`, default `gemini-4-hydrogen`) |
-| `localOcr.js` | Offline OCR: PaddleOCR → Tesseract.js for text, ZXing for barcodes, plus parsing of batch codes, dates and prices |
+| `test/api.test.js` | End-to-end API tests (`npm test`), including the Gemini-outage fallback |
+| `test/geminiOcr.test.js`, `test/localOcr.test.js` | Unit tests for the Gemini retry and the offline barcode checks. `test/ean13.js` draws a test barcode; `test/fake-gemini.js` stands in for the Gemini SDK |
+| `geminiOcr.js` | Cloud OCR with Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL`, default `gemini-4-hydrogen`); retries a 5xx outage once |
+| `localOcr.js` | Offline OCR: PaddleOCR → Tesseract.js for text, ZXing for barcodes (accepted only with a valid GTIN check digit), plus parsing of batch codes, dates and prices |
 | `seedProducts.js` | Products inserted into an empty database |
 | `scripts/paddle_ocr_runner.py` | PaddleOCR bridge called by `localOcr.js` (JSON over stdin/stdout) |
 | `eng.traineddata` | Tesseract English language data |
 
 ## Local OCR settings
 
-Used only when Gemini isn't configured or can't be reached.
+Used only when Gemini isn't configured or is unavailable.
 
 - `OCR_ENGINE=paddle` (default, PaddleOCR → Tesseract) or `tesseract`
 - `PADDLE_PYTHON_EXECUTABLE` — Python to use (default: `../.venv`, then `python`)

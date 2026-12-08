@@ -1,8 +1,11 @@
-// Offline OCR, used when Gemini is not configured or unreachable.
+// Offline OCR, used when Gemini is not configured or unavailable.
 // Prepares several image variants with sharp, reads text with PaddleOCR (through
 // scripts/paddle_ocr_runner.py) or Tesseract.js (OCR_ENGINE picks which), decodes
 // barcodes with ZXing, and pulls out the batch code (guided by the product's
 // #/@ format, fixing common misreads), dates, price and product name.
+// Barcodes are trusted only with a correct GTIN check digit (isValidGtin), and a
+// product scan tries ZXing first: a valid scan skips the slow text passes. Text
+// passes stop starting after OCR_BUDGET_MS so a slow host still answers in time.
 // Exports the same four operations as geminiOcr.js.
 
 const sharp = require('sharp');
@@ -54,6 +57,11 @@ const PADDLE_ENABLED = OCR_ENGINE !== 'tesseract';
 const PADDLE_OCR_LANG = String(process.env.PADDLE_OCR_LANG || 'en').trim() || 'en';
 const PADDLE_TIMEOUT_MS = Number(process.env.PADDLE_TIMEOUT_MS || 25000);
 const PADDLE_SCRIPT_PATH = path.resolve(__dirname, 'scripts/paddle_ocr_runner.py');
+// The app gives up on an OCR request after 60 s (upload time included), so stop
+// starting new barcode scans and text passes after 35 s and work with what has
+// been read. A pass already running finishes.
+// ponytail: partial results beat a timeout; raise it if the host is fast enough.
+const OCR_BUDGET_MS = 35_000;
 
 function resolvePythonExecutable() {
   const candidates = [
@@ -307,7 +315,9 @@ async function recognizePass(buffer, mimeType, passConfig) {
   };
 }
 
-async function buildOcrContext(buffer, mimeType) {
+// `deadline` (a Date.now() time) defaults to OCR_BUDGET_MS from now; a caller that
+// already spent time on this image passes its own so the total stays bounded.
+async function buildOcrContext(buffer, mimeType, deadline = Date.now() + OCR_BUDGET_MS) {
   const variants = await makeOcrVariants(buffer);
 
   const BATCH_WHITELIST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:/.- ()';
@@ -354,7 +364,7 @@ async function buildOcrContext(buffer, mimeType) {
 
   if (PADDLE_ENABLED) {
     for (let index = 0; index < variants.length; index += 1) {
-      if (index > 2) break;
+      if (index > 2 || Date.now() > deadline) break;
       const variant = variants[index];
       try {
         const result = await recognizePaddlePass(variant.buffer);
@@ -378,6 +388,7 @@ async function buildOcrContext(buffer, mimeType) {
 
   if (runTesseractFallback) {
   for (const spec of passSpecs) {
+    if (Date.now() > deadline) break;
     try {
       const result = await recognizePass(spec.variant.buffer, mimeType, spec.config);
       if (!result.text) continue;
@@ -440,6 +451,18 @@ async function decodeBarcodeVariant(buffer, angle) {
   return reader.decode(bitmap).getText();
 }
 
+// True when `digits` is an EAN-8, UPC-A, EAN-13 or GTIN-14 whose last digit is the
+// correct check digit. A misread digit or a batch number that merely looks like a
+// barcode fails this, so a wrong product is not looked up.
+function isValidGtin(digits) {
+  if (!/^\d+$/.test(digits) || ![8, 12, 13, 14].includes(digits.length)) return false;
+  const numbers = digits.split('').map(Number);
+  const check = numbers.pop();
+  // From the right, the digits before the check digit are weighted 3, 1, 3, 1...
+  const sum = numbers.reverse().reduce((total, digit, i) => total + digit * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
 function barcodeScore(value, contextText = '') {
   const digits = String(value || '').replace(/\D/g, '');
   if (digits.length < 8 || digits.length > 14) return -Infinity;
@@ -461,7 +484,7 @@ function extractBarcodeCandidatesFromOcr(ocrContext) {
       const digitGroups = line.match(/\d[\d\s-]{6,20}\d/g) || [];
       for (const group of digitGroups) {
         const digits = group.replace(/\D/g, '');
-        if (digits.length >= 8 && digits.length <= 14) {
+        if (isValidGtin(digits)) {
           candidates.push({
             value: digits,
             context: line,
@@ -474,7 +497,7 @@ function extractBarcodeCandidatesFromOcr(ocrContext) {
     if (Array.isArray(pass.words)) {
       for (const word of pass.words) {
         const digits = String(word?.text || '').replace(/\D/g, '');
-        if (digits.length >= 8 && digits.length <= 14) {
+        if (isValidGtin(digits)) {
           candidates.push({
             value: digits,
             context: word?.text || '',
@@ -488,22 +511,34 @@ function extractBarcodeCandidatesFromOcr(ocrContext) {
   return candidates;
 }
 
-async function readBarcodeFromImage(buffer, ocrContext) {
+// Scans every image variant at every angle with ZXing. Stops at the first result
+// with a valid GTIN check digit: a symbol that decodes with the right check digit
+// is not a misread, so the remaining variants add nothing.
+async function scanBarcodeCandidates(buffer, deadline = Date.now() + OCR_BUDGET_MS) {
   const variants = await makeOcrVariants(buffer);
-  const decodedCandidates = [];
+  const found = [];
 
   for (const variant of variants) {
     for (const angle of [0, 90, 180, 270]) {
+      if (Date.now() > deadline) return found;
       try {
         const value = await decodeBarcodeVariant(variant.buffer, angle);
         const digits = String(value || '').replace(/\D/g, '');
         if (!digits) continue;
-        decodedCandidates.push({ value: digits, context: `${variant.name}:${angle}`, confidence: 100 });
+        found.push({ value: digits, context: `${variant.name}:${angle}`, confidence: 100 });
+        if (isValidGtin(digits)) return found;
       } catch {
         // Continue scanning with other variants and orientations.
       }
     }
   }
+
+  return found;
+}
+
+// `scanned` is an earlier scanBarcodeCandidates() result, to avoid scanning twice.
+async function readBarcodeFromImage(buffer, ocrContext, scanned) {
+  const decodedCandidates = scanned || await scanBarcodeCandidates(buffer);
 
   const ocrCandidates = extractBarcodeCandidatesFromOcr(ocrContext);
   const allCandidates = decodedCandidates.concat(ocrCandidates);
@@ -905,8 +940,16 @@ async function recognizeText(buffer, mimeType) {
 }
 
 async function extractProductInfoFromImageBuffer(buffer, mimeType) {
-  const ocrContext = await buildOcrContext(buffer, mimeType);
-  const barcode = await readBarcodeFromImage(buffer, ocrContext);
+  // The bars first: it takes seconds, the text passes take tens of seconds. The
+  // frontend only uses productName to prefill the add-product form, so a clean
+  // scan returns it empty rather than paying for text OCR.
+  const deadline = Date.now() + OCR_BUDGET_MS;
+  const scanned = await scanBarcodeCandidates(buffer, deadline);
+  const clean = scanned.find((candidate) => isValidGtin(candidate.value));
+  if (clean) return { barcode: clean.value, productName: '' };
+
+  const ocrContext = await buildOcrContext(buffer, mimeType, deadline);
+  const barcode = await readBarcodeFromImage(buffer, ocrContext, scanned);
   const productName = extractProductNameFromContext(ocrContext);
 
   return {
@@ -982,6 +1025,7 @@ async function analyzeImageFromBuffer(buffer, mimeType, prompt) {
 module.exports = {
   recognizeText,
   readBarcodeFromImage,
+  isValidGtin,
   extractProductInfoFromImageBuffer,
   extractBatchCodeFromImageBuffer,
   extractBatchFormatFromImageBuffer,

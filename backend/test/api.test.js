@@ -1,7 +1,8 @@
 // End-to-end API tests. Each test starts the real server (server.js) as a child
 // process against a fresh SQLite file in a temp folder, then talks to it over
-// HTTP. No external services are called: GEMINI_API_KEY is blank and no test
-// sends an image, so OCR never runs. Run with `npm test` in backend/.
+// HTTP. No external services are called: GEMINI_API_KEY is blank, or (for the
+// OCR fallback tests) the Gemini SDK is replaced by test/fake-gemini.js.
+// Run with `npm test` in backend/.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createClient } = require('@libsql/client');
+const { ean13Png } = require('./ean13');
 
 const net = require('node:net');
 
@@ -33,9 +35,10 @@ function tempDbFile() {
 const dbUrl = (file) => `file:${file.replace(/\\/g, '/')}`;
 
 // Starts server.js on a free port against `dbFile`; resolves once it is listening.
-async function startServer(dbFile) {
+// `env` adds or overrides environment variables; `execArgv` goes before server.js.
+async function startServer(dbFile, { env = {}, execArgv = [] } = {}) {
   const port = await freePort();
-  const child = spawn(process.execPath, [SERVER], {
+  const child = spawn(process.execPath, [...execArgv, SERVER], {
     env: {
       ...process.env,
       PORT: String(port),
@@ -43,6 +46,7 @@ async function startServer(dbFile) {
       TURSO_AUTH_TOKEN: '',
       GEMINI_API_KEY: '',
       NODE_ENV: 'test',
+      ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -92,8 +96,8 @@ const adminToken = async (server) => (await login(server, 'Admin', 'Admin@123'))
 const staffToken = async (server) => (await login(server, 'User1', 'User1@123')).token;
 
 // Runs `fn` with a freshly started server and always stops it afterwards.
-async function withServer(fn, dbFile = tempDbFile()) {
-  const server = await startServer(dbFile);
+async function withServer(fn, dbFile = tempDbFile(), options) {
+  const server = await startServer(dbFile, options);
   try {
     await fn(server, dbFile);
   } finally {
@@ -417,3 +421,38 @@ test('an unknown username is rejected like a wrong password', () => withServer(a
   const res = await api(server, 'POST', '/api/auth/login', { body: { username: 'Nobody', password: 'x@1abc' } });
   assert.equal(res.status, 401);
 }));
+
+// ── OCR fallback when Gemini fails ──────────────────────────────────────────
+
+const FAKE_GEMINI = path.resolve(__dirname, 'fake-gemini.js');
+const geminiFailing = (message) => ({
+  env: { GEMINI_API_KEY: 'test-key', FAKE_GEMINI_ERROR: message },
+  execArgv: ['--require', FAKE_GEMINI],
+});
+
+// Sends a clean EAN-13 barcode image to the product-scan endpoint.
+async function scanBarcode(server, token, digits) {
+  const form = new FormData();
+  form.append('image', new Blob([await ean13Png(digits)], { type: 'image/png' }), 'barcode.png');
+  const res = await fetch(server.url + '/api/extract-product', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  return { status: res.status, body: await res.json() };
+}
+
+test('when Gemini is overloaded, the scan is answered by local OCR', () => withServer(async (server) => {
+  const token = await staffToken(server);
+  const res = await scanBarcode(server, token, '8901725015886');
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.barcode, '8901725015886');
+  assert.equal(res.body.engine, 'local');
+}, tempDbFile(), geminiFailing('[GoogleGenerativeAI Error]: Error fetching from https://example.test/m:generateContent: [503 Service Unavailable] This model is currently experiencing high demand.')));
+
+test('a Gemini error that is not an outage is still shown to the user', () => withServer(async (server) => {
+  const token = await staffToken(server);
+  const res = await scanBarcode(server, token, '8901725015886');
+  assert.equal(res.status, 500);
+  assert.match(res.body.error, /404 Not Found/);
+}, tempDbFile(), geminiFailing('[GoogleGenerativeAI Error]: Error fetching from https://example.test/m:generateContent: [404 Not Found] models/gone is not found.')));

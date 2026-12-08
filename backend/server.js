@@ -1,9 +1,10 @@
 // Express API server (port 3001 by default, PORT to change).
 // Handles sign-in, user management, product CRUD and the four OCR endpoints.
 // Each OCR request goes to Gemini first and falls back to local OCR only when
-// Gemini is unreachable (network error or timeout); any other Gemini error is
-// returned to the caller. OCR routes are rate-limited to 20 requests/minute per
-// IP and accept images up to 4 MB. Also stores validation history.
+// Gemini is unavailable (network error, timeout, or a 5xx outage such as
+// "503 high demand"); any other Gemini error is returned to the caller. OCR
+// routes are rate-limited to 20 requests/minute per IP and accept images up to
+// 4 MB. Also stores validation history.
 // Every /api route except login and health needs a session token
 // (Authorization: Bearer <token>, from /api/auth/login); user management,
 // product changes and clearing history are admin-only. In production it also
@@ -119,8 +120,10 @@ function isNetworkError(err) {
   return NETWORK_ERROR.test(err.message || String(err));
 }
 
-// Always try Gemini. Only fall back to local when Gemini is genuinely unreachable
-// (network down, DNS failure, timeout). Every other error surfaces to the caller.
+// Always try Gemini. Only fall back to local when Gemini is unavailable: network
+// down, DNS failure, timeout, or a Google-side outage such as "503 high demand"
+// (geminiOcr.js has already retried that once). Every other error — bad key,
+// quota, retired model — surfaces to the caller so it gets noticed and fixed.
 async function withGeminiFallback(geminiCall, localCall, label) {
   if (geminiOcr.isAvailable()) {
     try {
@@ -128,8 +131,8 @@ async function withGeminiFallback(geminiCall, localCall, label) {
       console.log(`[OCR] ${label}: Gemini OK`);
       return { result, engine: 'gemini' };
     } catch (err) {
-      if (!isNetworkError(err)) throw err;
-      console.warn(`[OCR] ${label}: Gemini unreachable — switching to local OCR`);
+      if (!isNetworkError(err) && !geminiOcr.isOutage(err)) throw err;
+      console.warn(`[OCR] ${label}: Gemini unavailable — switching to local OCR`);
     }
   }
 

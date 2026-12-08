@@ -2,7 +2,9 @@
 // gemini-4-hydrogen; timeout from GEMINI_TIMEOUT_MS). Each export sends the image
 // with a task-specific prompt and parses the JSON reply: barcode + product name,
 // batch code with dates and price, batch-format inference, and free-form image
-// analysis. isAvailable() is false when GEMINI_API_KEY is not set.
+// analysis. isAvailable() is false when GEMINI_API_KEY is not set. A temporary
+// Google outage (5xx, e.g. "503 high demand") is retried once; isOutage() lets
+// server.js fall back to local OCR if the retry fails too.
 
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env.local') });
@@ -12,6 +14,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 30000);
+const RETRY_DELAY_MS = 1000;
 
 function isAvailable() {
   return Boolean(GEMINI_API_KEY);
@@ -36,6 +39,13 @@ function withTimeout(promise, ms) {
   });
 }
 
+// True for a temporary failure on Google's side (500/502/503/504), such as
+// "[503 Service Unavailable] ... high demand". 429 is left out on purpose: a quota
+// or rate-limit problem should be seen and fixed, not hidden by a retry.
+function isOutage(err) {
+  return /\[(500|502|503|504) /.test(err?.message || '');
+}
+
 async function callGemini(buffer, mimeType, prompt) {
   if (!isAvailable()) throw new Error('Gemini API key not configured.');
 
@@ -43,10 +53,20 @@ async function callGemini(buffer, mimeType, prompt) {
   const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
   const imagePart = bufferToGenerativePart(buffer, mimeType);
 
-  const result = await withTimeout(
+  const generate = () => withTimeout(
     model.generateContent([prompt, imagePart]),
     GEMINI_TIMEOUT_MS
   );
+
+  let result;
+  try {
+    result = await generate();
+  } catch (err) {
+    if (!isOutage(err)) throw err;
+    // Overload spikes are short, so one retry often gets through.
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    result = await generate();
+  }
 
   const text = result.response.text();
   if (!text || !text.trim()) throw new Error('Gemini returned empty response.');
@@ -161,6 +181,7 @@ ${userPrompt ? `\nAdditional note from user: ${userPrompt}` : ''}`;
 
 module.exports = {
   isAvailable,
+  isOutage,
   extractProductInfo,
   extractBatchInfo,
   extractBatchFormat,

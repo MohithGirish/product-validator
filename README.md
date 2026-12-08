@@ -10,7 +10,7 @@ Live deployment: Render (`product-validator-7i2l.onrender.com`).
 
 - **Two-step OCR validation** — barcode scan → batch code validation
 - **Full-code verification** — checks batch-code format, MRP/price, production & expiry dates, shelf life, and a per-line comparison of the printed info block (not just the format line)
-- **Cloud OCR / Local OCR** — uses Google Gemini OCR by default; automatically falls back to local OCR (PaddleOCR → Tesseract) when Gemini is unreachable
+- **Cloud OCR / Local OCR** — uses Google Gemini OCR by default; automatically falls back to local OCR (PaddleOCR → Tesseract) when Gemini is unreachable or temporarily overloaded
 - **Role-based access** — Admin sees all users' history and can manage products and users; Staff sees only their own records. Enforced by the server, not just hidden in the UI
 - **Secure sign-in** — passwords stored as scrypt hashes; a session token keeps you signed in across reloads for 7 days
 - **User management** — admins add/remove sign-in accounts; enforced password policy and account-protection invariants (see below)
@@ -285,7 +285,9 @@ The mode badge in the top-right corner of the Validator page shows which engine 
 - **Cloud OCR** (navy) — Gemini
 - **Local OCR** (amber) — PaddleOCR / Tesseract
 
-The backend falls back to local OCR only when Gemini can't be reached (network error, DNS failure, timeout). Any other Gemini error — a bad key, quota, or a retired model — is shown to the user as `OCR error: …` so it gets noticed and fixed.
+A temporary Google-side outage (a 5xx such as `503 ... high demand`) is retried once. The backend then falls back to local OCR if Gemini still can't be used (that outage, network error, DNS failure, timeout). Any other Gemini error — a bad key, quota (429), or a retired model — is shown to the user as `OCR error: …` so it gets noticed and fixed.
+
+Local OCR only trusts a barcode whose GTIN check digit is correct, so a misread digit or a batch number is never looked up as a product. A product scan reads the bars first (a clean barcode answers in seconds, with an empty product name); text passes stop starting after 35 s so a slow host answers before the app's 60 s limit. Render has no PaddleOCR, so there local OCR means Tesseract only — expect it to be much slower and less accurate than Gemini.
 
 ## Theme & Appearance
 
