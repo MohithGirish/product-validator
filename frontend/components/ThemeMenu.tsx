@@ -47,7 +47,7 @@ const ThemeMenu: React.FC = () => {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More options"
-        className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="h-11 w-11 md:h-9 md:w-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       >
         <MoreIcon className="h-5 w-5" />
       </button>
@@ -57,7 +57,7 @@ const ThemeMenu: React.FC = () => {
           role="menu"
           className="absolute right-0 top-full mt-2 w-52 rounded-xl bg-white border border-slate-200 shadow-card-lg ring-1 ring-slate-900/5 p-1.5 z-50 animate-fade-in"
         >
-          <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Appearance</p>
+          <p className="eyebrow !text-slate-500 px-2.5 pt-1.5 pb-1">Appearance</p>
           {options.map(({ value, label, Icon }) => {
             const active = theme === value;
             return (
@@ -66,7 +66,7 @@ const ThemeMenu: React.FC = () => {
                 role="menuitemradio"
                 aria-checked={active}
                 onClick={() => setTheme(value)}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`w-full flex items-center gap-2.5 px-2.5 py-3 md:py-2 rounded-lg text-sm font-medium transition-colors ${
                   active
                     ? 'bg-blue-50 text-blue-700'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -88,7 +88,7 @@ const ThemeMenu: React.FC = () => {
           <button
             role="menuitem"
             onClick={() => { setOpen(false); logout(); }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors"
+            className="w-full flex items-center gap-2.5 px-2.5 py-3 md:py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors"
           >
             <LogoutIcon className="h-4 w-4 flex-shrink-0" />
             <span className="flex-1 text-left">Sign out</span>

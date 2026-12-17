@@ -35,7 +35,7 @@ const Header: React.FC<HeaderProps> = ({ currentPage, setCurrentPage }) => {
     <>
       {/* ── Desktop / Tablet Header ───────────────────────── */}
       <header
-        className="bg-white/90 border-b border-slate-200/80 sticky top-0 z-30 backdrop-blur-md shadow-[0_1px_2px_rgba(12,24,48,0.04)]"
+        className="print:hidden bg-white/90 border-b border-slate-200/80 sticky top-0 z-30 backdrop-blur-md shadow-[0_1px_2px_rgba(12,24,48,0.04)]"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -50,7 +50,7 @@ const Header: React.FC<HeaderProps> = ({ currentPage, setCurrentPage }) => {
                 <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
                 <span className="text-sm font-bold text-slate-900 tracking-tight leading-none">
                   Product Validator
-                  <span className="eyebrow block !text-slate-400 mt-0.5">Factory QC</span>
+                  <span className="eyebrow block !text-slate-500 mt-0.5">Factory QC</span>
                 </span>
               </div>
             </div>
@@ -87,7 +87,7 @@ const Header: React.FC<HeaderProps> = ({ currentPage, setCurrentPage }) => {
             <div className="flex items-center gap-2.5">
               <div className="text-right hidden sm:block">
                 <p className="text-sm font-semibold text-slate-800 leading-tight">{user?.username}</p>
-                <p className="text-xs text-slate-400 capitalize">{user?.role}</p>
+                <p className="text-xs text-slate-500 capitalize">{user?.role}</p>
               </div>
               <div
                 className="h-8 w-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm flex-shrink-0 ring-1 ring-blue-200"
@@ -104,7 +104,7 @@ const Header: React.FC<HeaderProps> = ({ currentPage, setCurrentPage }) => {
       {/* ── Mobile Bottom Nav ────────────────────────────────
            Fixed at bottom; safe-area-aware; max 5 items.    */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200"
+        className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-label="Mobile navigation"
       >
@@ -116,8 +116,8 @@ const Header: React.FC<HeaderProps> = ({ currentPage, setCurrentPage }) => {
                 key={page}
                 onClick={() => setCurrentPage(page)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${
-                  isActive ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'
+                className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-semibold transition-colors ${
+                  isActive ? 'text-blue-600' : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
                 <span className={`p-1 rounded-lg transition-colors ${isActive ? 'bg-blue-50' : ''}`}>

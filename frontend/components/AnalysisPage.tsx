@@ -78,14 +78,14 @@ const AnalysisPage: React.FC = () => {
         <>
         <div className="max-w-4xl mx-auto space-y-6">
             {/* Header card */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-card px-6 py-5">
+            <div className="bg-white rounded-xl border border-slate-200/70 shadow-card px-6 py-5">
                 <p className="eyebrow !text-blue-700 mb-1">OCR Workbench</p>
-                <h1 className="text-2xl font-bold text-slate-900">Image Analysis</h1>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Image Analysis</h1>
                 <p className="mt-1 text-sm text-slate-500">Upload a product label image to extract text and detected fields via OCR.</p>
             </div>
 
             {/* Main card */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-card overflow-hidden">
+            <div className="bg-white rounded-xl border border-slate-200/70 shadow-card overflow-hidden">
                 <form onSubmit={handleSubmit}>
                     <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Image uploader */}
@@ -98,7 +98,9 @@ const AnalysisPage: React.FC = () => {
                                       : 'border-slate-300 hover:border-blue-400 hover:bg-blue-50/30'
                                 }`}
                                 onClick={() => fileInputRef.current?.click()}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
                                 role="button"
+                                tabIndex={0}
                                 aria-label="Upload image"
                             >
                                 <div className="text-center">
@@ -110,7 +112,7 @@ const AnalysisPage: React.FC = () => {
                                                 <UploadIcon />
                                             </div>
                                             <p className="text-sm font-medium text-slate-700">Click to upload an image</p>
-                                            <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 4 MB</p>
+                                            <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 4 MB</p>
                                         </>
                                     )}
                                 </div>
@@ -127,7 +129,7 @@ const AnalysisPage: React.FC = () => {
                             {imageFile && (
                                 <div className="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg">
                                     <span className="text-sm text-slate-700 truncate font-medium">{imageFile.name}</span>
-                                    <button type="button" onClick={resetImageInput} className="ml-3 text-slate-400 hover:text-red-500 transition flex-shrink-0" aria-label="Remove image">
+                                    <button type="button" onClick={resetImageInput} className="ml-3 -my-2 -mr-2 h-11 w-11 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-600 transition flex-shrink-0" aria-label="Remove image">
                                         <XCircleIcon className="w-5 h-5" />
                                     </button>
                                 </div>
@@ -135,13 +137,13 @@ const AnalysisPage: React.FC = () => {
 
                             <div className="flex items-center gap-3">
                                 <span className="flex-1 border-t border-slate-200" />
-                                <span className="text-xs font-semibold text-slate-400">OR</span>
+                                <span className="eyebrow !text-slate-500">OR</span>
                                 <span className="flex-1 border-t border-slate-200" />
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsCameraOpen(true)}
-                                className="w-full flex justify-center items-center gap-2 bg-slate-800 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-900 transition"
+                                className="w-full flex justify-center items-center gap-2 bg-white text-slate-700 py-3 rounded-lg text-sm font-semibold border border-slate-300 hover:bg-slate-50 transition-colors"
                             >
                                 <CameraIcon className="w-4 h-4" />
                                 Use Camera
@@ -157,7 +159,7 @@ const AnalysisPage: React.FC = () => {
                                 <textarea
                                     id="analysis-prompt"
                                     rows={5}
-                                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"
+                                    className="w-full px-3.5 py-3 rounded-lg border border-slate-300 text-slate-900 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"
                                     placeholder="e.g., Batch code is hard to see on the left side"
                                     value={prompt}
                                     onChange={(e) => setPrompt(e.target.value)}
@@ -169,7 +171,7 @@ const AnalysisPage: React.FC = () => {
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                     </svg>
-                                    <p className="text-sm text-red-700">{error}</p>
+                                    <p className="text-sm text-red-700 min-w-0 break-words">{error}</p>
                                 </div>
                             )}
 
@@ -177,14 +179,14 @@ const AnalysisPage: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={status === ValidationStatus.LOADING || !imageFile}
-                                    className="w-full flex justify-center items-center gap-2 bg-blue-600 text-white py-2.5 rounded-lg text-sm font-semibold shadow-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                                    className="w-full flex justify-center items-center gap-2 bg-blue-600 text-white py-3 rounded-lg text-sm font-semibold shadow-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
                                 >
                                     {status === ValidationStatus.LOADING ? <><Spinner /> Analyzing…</> : 'Analyze Image'}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={resetState}
-                                    className="w-full flex justify-center items-center bg-slate-100 text-slate-700 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-200 transition"
+                                    className="w-full flex justify-center items-center bg-white hover:bg-slate-50 text-slate-700 py-3 rounded-lg text-sm font-semibold border border-slate-200 transition-colors"
                                 >
                                     Start Over
                                 </button>
@@ -196,14 +198,14 @@ const AnalysisPage: React.FC = () => {
                 {status === ValidationStatus.SUCCESS && result && (
                     <div className="border-t border-slate-100 px-6 py-5">
                         <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">Analysis Result</h3>
+                            <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wide">Analysis Result</h2>
                             {engine && (
-                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                <span role="status" className={`inline-flex items-center gap-1.5 py-1 rounded-md border text-[11px] font-semibold tracking-wide ${
                                     engine === 'gemini'
-                                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                      ? 'border-transparent px-px text-slate-500'
+                                      : 'pl-2 pr-2.5 bg-amber-50 text-amber-700 border-amber-200'
                                 }`}>
-                                    <span className={`h-1.5 w-1.5 rounded-full ${engine === 'gemini' ? 'bg-blue-500' : 'bg-slate-400'}`} />
+                                    <span className={`h-1.5 w-1.5 rounded-full ${engine === 'gemini' ? 'bg-blue-600' : 'bg-amber-500'}`} />
                                     {engine === 'gemini' ? 'Gemini OCR' : 'Local OCR'}
                                 </span>
                             )}

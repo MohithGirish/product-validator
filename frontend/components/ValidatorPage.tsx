@@ -22,6 +22,7 @@ import { CheckCircleIcon } from './icons/CheckCircleIcon';
 import { ProductFormModal } from './DatabasePage';
 import { validateFullCode } from '../utils/validateProduct';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import Portal from './common/Portal';
 
 /* ── Step Progress Indicator ─────────────────────────────── */
@@ -44,7 +45,7 @@ const StepIndicator: React.FC<{ step: 'barcode' | 'market_select' | 'batch' }> =
                             <div className={`h-9 w-9 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-200 ${
                                 isDone   ? 'bg-blue-600 text-white shadow-sm' :
                                 isActive ? 'bg-blue-600 text-white ring-4 ring-blue-100 scale-110 shadow-sm' :
-                                           'bg-slate-100 text-slate-400 border border-slate-200'
+                                           'bg-slate-100 text-slate-600 border border-slate-200'
                             }`}>
                                 {isDone ? (
                                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -52,7 +53,7 @@ const StepIndicator: React.FC<{ step: 'barcode' | 'market_select' | 'batch' }> =
                                     </svg>
                                 ) : i + 1}
                             </div>
-                            <span className={`eyebrow mt-2 whitespace-nowrap ${isActive || isDone ? '!text-blue-700' : '!text-slate-400'}`}>
+                            <span className={`eyebrow mt-2 whitespace-nowrap ${isActive || isDone ? '!text-blue-700' : '!text-slate-500'}`}>
                                 {s.label}
                             </span>
                         </div>
@@ -68,12 +69,14 @@ const StepIndicator: React.FC<{ step: 'barcode' | 'market_select' | 'batch' }> =
 
 /* ── Product Not Found Modal ─────────────────────────────── */
 const ProductNotFoundModal: React.FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   return (
     <Portal>
-    <div className="fixed inset-0 bg-black/60 flex justify-center items-center z-[60] p-4 animate-fade-in" onClick={onClose}>
-      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-[60] p-4 animate-fade-in" onClick={onClose} role="alertdialog" aria-modal="true" aria-label="Product not found">
+      <div className="relative bg-white rounded-2xl shadow-card-lg ring-1 ring-slate-900/5 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
         <div className="p-6 text-center">
             <div className="h-14 w-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
                 <XCircleIcon className="h-8 w-8 text-red-500" />
@@ -82,7 +85,8 @@ const ProductNotFoundModal: React.FC<{ isOpen: boolean; onClose: () => void; }> 
             <p className="text-sm text-slate-500 mt-1.5">The scanned barcode does not match any product in the database.</p>
             <button
                 onClick={onClose}
-                className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm transition-colors"
+                autoFocus
+                className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm transition-colors"
             >
                 OK
             </button>
@@ -127,6 +131,8 @@ const ImageUploader: React.FC<{
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
             aria-label="Upload image"
         >
             <div className="text-center flex flex-col items-center justify-center">
@@ -139,8 +145,8 @@ const ImageUploader: React.FC<{
                                 <UploadIcon />
                             </span>
                         </div>
-                        <p className="text-sm font-semibold text-slate-700">Click to upload <span className="font-normal text-slate-400">or drag &amp; drop</span></p>
-                        <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 4 MB</p>
+                        <p className="text-sm font-semibold text-slate-700">Click to upload <span className="font-normal text-slate-500">or drag &amp; drop</span></p>
+                        <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 4 MB</p>
                     </>
                 )}
             </div>
@@ -158,7 +164,7 @@ const ImageUploader: React.FC<{
         {imageFile && (
             <div className="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg">
                 <span className="text-sm text-slate-700 truncate font-medium">{imageFile.name}</span>
-                <button type="button" onClick={onClear} className="ml-3 text-slate-400 hover:text-red-500 transition flex-shrink-0" aria-label="Remove image">
+                <button type="button" onClick={onClear} className="ml-3 -my-2 -mr-2 h-11 w-11 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-600 transition flex-shrink-0" aria-label="Remove image">
                     <XCircleIcon className="w-5 h-5" />
                 </button>
             </div>
@@ -167,13 +173,13 @@ const ImageUploader: React.FC<{
         {/* Camera divider */}
         <div className="flex items-center gap-3">
             <span className="flex-1 border-t border-slate-200" />
-            <span className="eyebrow !text-slate-400">OR</span>
+            <span className="eyebrow !text-slate-500">OR</span>
             <span className="flex-1 border-t border-slate-200" />
         </div>
         <button
             type="button"
             onClick={onCameraClick}
-            className="w-full flex justify-center items-center gap-2 bg-slate-900 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors shadow-sm"
+            className="w-full flex justify-center items-center gap-2 bg-white text-slate-700 py-3 rounded-lg text-sm font-semibold border border-slate-300 hover:bg-slate-50 transition-colors"
         >
             <CameraIcon className="w-4 h-4" />
             Use Camera
@@ -393,8 +399,8 @@ const ValidatorPage: React.FC = () => {
       {/* Product Identified Popup */}
       {showBarcodeSuccessPopup && foundProduct && (
         <Portal>
-        <div className="fixed inset-0 bg-black/60 flex justify-center items-center z-[60] p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl border-t-4 border-emerald-500 w-full max-w-sm p-5 text-center animate-slide-up">
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-[60] p-4 animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-card-lg ring-1 ring-slate-900/5 w-full max-w-sm p-5 text-center animate-slide-up">
             <div className="h-14 w-14 rounded-full bg-emerald-50 ring-4 ring-emerald-50/60 flex items-center justify-center mx-auto mb-3">
                 <CheckCircleIcon className="h-8 w-8 text-emerald-500" />
             </div>
@@ -402,15 +408,15 @@ const ValidatorPage: React.FC = () => {
             <p className="text-sm text-slate-500 mt-1">Proceeding to batch validation…</p>
             <div className="mt-4 border-t border-slate-100 pt-4 text-left space-y-2.5">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Product</span>
+                  <span className="eyebrow !text-slate-500">Product</span>
                   <span className="font-semibold text-slate-800 text-right ml-3 truncate">{foundProduct.productName}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Market</span>
+                  <span className="eyebrow !text-slate-500">Market</span>
                   <span className="font-semibold text-slate-800 capitalize">{foundProduct.marketType}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Barcode</span>
+                  <span className="eyebrow !text-slate-500">Barcode</span>
                   <span className="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-xs">{extractedBarcode}</span>
                 </div>
             </div>
@@ -420,12 +426,14 @@ const ValidatorPage: React.FC = () => {
       )}
 
       <div className="max-w-2xl mx-auto">
-        {/* Mode badge row — quiet status indicator, not a decorative animation */}
+        {/* Engine label — a quiet status, not a decorative animation. Cloud is the normal
+            state so it stays plain text; only the Local fallback gets a chip. Both keep the
+            same height so the page does not jump when the engine changes. */}
         <div className="flex justify-end mb-3">
-          <span className={`inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-md text-[11px] font-semibold tracking-wide transition-colors ${
+          <span role="status" className={`inline-flex items-center gap-1.5 py-1 rounded-md border text-[11px] font-semibold tracking-wide transition-colors ${
             ocrEngine === 'gemini'
-              ? 'bg-brand-50 text-brand-700 border border-brand-100'
-              : 'bg-amber-50 text-amber-700 border border-amber-200'
+              ? 'border-transparent px-px text-slate-500'
+              : 'pl-2 pr-2.5 bg-amber-50 text-amber-700 border-amber-200'
           }`}>
             <span className={`inline-block rounded-full h-1.5 w-1.5 ${ocrEngine === 'gemini' ? 'bg-brand-600' : 'bg-amber-500'}`} />
             {ocrEngine === 'gemini' ? 'Cloud OCR' : 'Local OCR'}
@@ -437,7 +445,7 @@ const ValidatorPage: React.FC = () => {
         {/* ── Step 1: Barcode ─────────────────────────────── */}
         {step === 'barcode' && (
             <div className="bg-white rounded-xl border border-slate-200/70 shadow-card overflow-hidden animate-slide-up">
-              <div className="px-6 py-5 border-b border-slate-100 border-l-4 border-l-blue-600">
+              <div className="px-6 py-5 border-b border-slate-100">
                   <p className="eyebrow !text-blue-700 mb-1">Step 01 · Identify</p>
                   <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Scan Barcode</h2>
                   <p className="text-sm text-slate-500 mt-0.5">Upload or capture the product barcode to identify it.</p>
@@ -459,13 +467,13 @@ const ValidatorPage: React.FC = () => {
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                             </svg>
-                            <p className="text-sm text-red-700">{error}</p>
+                            <p className="text-sm text-red-700 min-w-0 break-words">{error}</p>
                         </div>
                     )}
                     <button
                         type="submit"
                         disabled={status === ValidationStatus.LOADING || !imageFile}
-                        className="press w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="press w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {status === ValidationStatus.LOADING ? <><Spinner /> Identifying…</> : 'Find Product by Barcode'}
                     </button>
@@ -477,7 +485,7 @@ const ValidatorPage: React.FC = () => {
         {/* ── Step 1b: Market Select ───────────────────────── */}
         {step === 'market_select' && (
             <div className="bg-white rounded-xl border border-slate-200/70 shadow-card overflow-hidden animate-slide-up">
-                <div className="px-6 py-5 border-b border-slate-100 border-l-4 border-l-blue-600">
+                <div className="px-6 py-5 border-b border-slate-100">
                     <p className="eyebrow !text-blue-700 mb-1">Step 01 · Select Market</p>
                     <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Multiple Markets Found</h2>
                     <p className="text-sm text-slate-500 mt-0.5">The barcode matches products for more than one market. Select the correct one.</p>
@@ -490,7 +498,7 @@ const ValidatorPage: React.FC = () => {
                             className="w-full text-left p-4 border border-slate-200 rounded-xl hover:border-blue-500 hover:bg-blue-50/40 hover:shadow-sm transition-all group"
                         >
                             <p className="font-semibold text-slate-800 group-hover:text-blue-700 transition-colors">{product.productName}</p>
-                            <span className="inline-block mt-1.5 text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white px-2 py-0.5 rounded">
+                            <span className="inline-block mt-1.5 text-[11px] font-bold uppercase tracking-wide bg-blue-600 text-white px-2 py-0.5 rounded">
                                 {product.marketType} Market
                             </span>
                         </button>
@@ -502,12 +510,12 @@ const ValidatorPage: React.FC = () => {
         {/* ── Step 2: Batch ────────────────────────────────── */}
         {step === 'batch' && foundProduct && (
             <div className="bg-white rounded-xl border border-slate-200/70 shadow-card overflow-hidden animate-slide-up">
-                <div className="px-6 py-5 border-b border-slate-100 border-l-4 border-l-blue-600">
+                <div className="px-6 py-5 border-b border-slate-100">
                     <p className="eyebrow !text-blue-700 mb-1">Step 02 · Verify</p>
                     <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Validate Batch Code</h2>
                     <p className="text-sm text-slate-500 mt-0.5">
                         Product: <span className="font-semibold text-slate-700">{foundProduct.productName}</span>
-                        <span className="ml-2 text-[10px] font-bold uppercase tracking-wide bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{foundProduct.marketType}</span>
+                        <span className="ml-2 text-[11px] font-bold uppercase tracking-wide bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{foundProduct.marketType}</span>
                     </p>
                 </div>
                 <div className="p-6 space-y-5">
@@ -555,21 +563,21 @@ const ValidatorPage: React.FC = () => {
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                 </svg>
-                                <p className="text-sm text-red-700">{error}</p>
+                                <p className="text-sm text-red-700 min-w-0 break-words">{error}</p>
                             </div>
                         )}
                         <div className="flex gap-3 pt-1">
                             <button
                                 type="button"
                                 onClick={resetState}
-                                className="w-1/3 flex justify-center items-center bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-lg border border-slate-200 transition-colors"
+                                className="w-1/3 flex justify-center items-center bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-3 rounded-lg border border-slate-200 transition-colors"
                             >
                                 Start Over
                             </button>
                             <button
                                 type="submit"
                                 disabled={status === ValidationStatus.LOADING || !imageFile}
-                                className="press w-2/3 flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="press w-2/3 flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {status === ValidationStatus.LOADING ? <><Spinner /> Validating…</> : 'Validate Batch Code'}
                             </button>
