@@ -70,7 +70,7 @@ There is no router library. `App.tsx` manages a `currentPage` state (enum `Page`
 - [ValidatorPage.tsx](components/ValidatorPage.tsx) — the primary feature; owns the multi-step validation state machine (`'barcode' | 'market_select' | 'batch'`).
 - [DatabasePage.tsx](components/DatabasePage.tsx) — product CRUD UI; exports `ProductFormModal` (also used by `ValidatorPage` when admin scans an unknown barcode).
 - [AdminPage.tsx](components/AdminPage.tsx) — user management and the administrator log, admin-only.
-- [HistoryPage.tsx](components/HistoryPage.tsx) — view validation records; admins can clear them.
+- [HistoryPage.tsx](components/HistoryPage.tsx) — view validation records; admins can clear them. "Download report" (or Ctrl+P) prints a summary (totals and table rows from [utils/reportSummary.ts](utils/reportSummary.ts)) through the browser's print dialog; `index.html` has the `@media print` rules that keep it black on white in dark mode.
 - [AnalysisPage.tsx](components/AnalysisPage.tsx) — free-form image analysis via `/api/analyze-image` (the Analyze tab).
 - [CameraModal.tsx](components/CameraModal.tsx) — wraps the browser camera API for in-app capture.
 

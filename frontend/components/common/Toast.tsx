@@ -49,9 +49,9 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Toasts do not steal focus; aria-live announces them to screen readers. */}
+      {/* Toasts do not steal focus; aria-live announces them to screen readers. bottom-20 keeps them above the phone tab bar. */}
       <div
-        className="fixed z-[100] bottom-4 right-4 flex flex-col gap-2 pointer-events-none"
+        className="fixed z-[100] bottom-20 md:bottom-4 right-4 flex flex-col gap-2 pointer-events-none print:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-live="polite"
         aria-atomic="true"

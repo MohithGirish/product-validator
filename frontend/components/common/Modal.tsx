@@ -71,7 +71,7 @@ const Modal: React.FC<ModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="absolute top-3.5 right-3.5 h-8 w-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+            className="absolute top-2 right-2 h-11 w-11 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
             aria-label="Close"
           >
             <XIcon className="h-4 w-4" />

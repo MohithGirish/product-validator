@@ -137,11 +137,11 @@ const AdminPage: React.FC = () => {
         return (
             <div className="max-w-7xl mx-auto">
                 <div className="bg-white border border-slate-200/70 rounded-xl shadow-card px-6 py-16 flex flex-col items-center justify-center">
-                    <div className="flex items-center justify-center text-blue-600">
+                    <div className="flex items-center justify-center text-blue-600 [&>svg]:m-0">
                         <Spinner />
                     </div>
                     <p className="mt-3 text-sm font-semibold text-slate-700">Loading admin log…</p>
-                    <p className="mt-1 text-xs text-slate-400">Fetching validation activity across all users.</p>
+                    <p className="mt-1 text-xs text-slate-500">Fetching validation activity across all users.</p>
                 </div>
             </div>
         );
@@ -159,7 +159,7 @@ const AdminPage: React.FC = () => {
                     </div>
                     <button
                         onClick={openAddUser}
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-all shadow-sm flex-shrink-0"
+                        className="flex items-center gap-1.5 px-3.5 py-3 sm:py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-all shadow-sm flex-shrink-0"
                     >
                         <PlusIcon className="w-4 h-4" /> Add User
                     </button>
@@ -190,20 +190,21 @@ const AdminPage: React.FC = () => {
                                     <div className="min-w-0">
                                         <p className="text-sm font-semibold text-slate-900 truncate">
                                             {u.username}
-                                            {isSelf && <span className="ml-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">You</span>}
+                                            {isSelf && <span className="ml-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">You</span>}
                                         </p>
-                                        <span className={`inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                                        <span className={`inline-block mt-0.5 text-[11px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${
                                             u.role === 'admin' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-500 border border-slate-200'
                                         }`}>
                                             {u.role}
                                         </span>
+                                        {blockReason && !isSelf && <p className="mt-1 text-xs text-slate-500">{blockReason}</p>}
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => setUserToRemove(u)}
                                     disabled={isLocked}
                                     title={blockReason || `Remove ${u.username}`}
-                                    className="h-9 w-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                                    className="h-11 w-11 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-500"
                                     aria-label={blockReason ? `${u.username} — ${blockReason}` : `Remove user ${u.username}`}
                                 >
                                     <TrashIcon className="w-4 h-4" />
@@ -212,7 +213,7 @@ const AdminPage: React.FC = () => {
                         );
                     })}
                     {users.length === 0 && (
-                        <li className="px-6 py-8 text-center text-sm text-slate-400">No users found.</li>
+                        <li className="px-6 py-8 text-center text-sm text-slate-500">No users found.</li>
                     )}
                 </ul>
             </div>
@@ -228,7 +229,7 @@ const AdminPage: React.FC = () => {
                     {history.length > 0 && (
                         <button
                             onClick={handleDownloadLog}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
+                            className="flex items-center gap-1.5 px-3.5 py-3 sm:py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
                         >
                             <DownloadIcon className="w-4 h-4" /> Export Log
                         </button>
@@ -261,21 +262,21 @@ const AdminPage: React.FC = () => {
             {history.length === 0 ? (
                 <div className="bg-white border border-slate-200/70 rounded-xl shadow-card px-6 py-16 text-center">
                     <div className="h-14 w-14 rounded-xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
-                        <svg className="h-7 w-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <svg className="h-7 w-7 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                         </svg>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-800">No validation records yet</h3>
-                    <p className="text-sm text-slate-400 mt-1">When users perform validations, they will appear here.</p>
+                    <h2 className="text-sm font-semibold text-slate-800">No validation records yet</h2>
+                    <p className="text-sm text-slate-500 mt-1">When users perform validations, they will appear here.</p>
                 </div>
             ) : (
                 <>
                     {/* ── Mobile: card list ── */}
                     <div className="md:hidden space-y-3">
                         {history.map((record) => (
-                            <div key={record.id} className={`bg-white rounded-xl border border-slate-200/70 shadow-card p-4 border-l-4 ${record.isValid ? 'border-l-emerald-500' : 'border-l-red-400'}`}>
+                            <div key={record.id} className={`bg-white rounded-xl border shadow-card p-4 ${record.isValid ? 'border-slate-200/70' : 'border-red-200'}`}>
                                 <div className="flex items-start justify-between gap-2">
-                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-widest ${
+                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase tracking-widest ${
                                         record.isValid
                                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                           : 'bg-red-50 text-red-700 border border-red-200'
@@ -283,34 +284,34 @@ const AdminPage: React.FC = () => {
                                         <span className={`h-1.5 w-1.5 rounded-full ${record.isValid ? 'bg-emerald-500' : 'bg-red-500'}`} />
                                         {record.isValid ? 'Pass' : 'Fail'}
                                     </span>
-                                    <span className="text-[11px] text-slate-400 text-right whitespace-nowrap">{new Date(record.timestamp).toLocaleString()}</span>
+                                    <span className="text-[11px] text-slate-500 text-right whitespace-nowrap">{new Date(record.timestamp).toLocaleString()}</span>
                                 </div>
                                 {record.productName && (
                                     <p className="mt-2 text-sm font-bold text-slate-900 leading-snug">{record.productName}</p>
                                 )}
                                 <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">User</dt>
+                                        <dt className="eyebrow !text-slate-500">User</dt>
                                         <dd className="text-xs font-semibold text-slate-700 truncate">{usernameById(record.userId)}</dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">MRP</dt>
+                                        <dt className="eyebrow !text-slate-500">MRP</dt>
                                         <dd className="text-xs font-mono text-slate-700">{record.extractedPrice || '—'}</dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Batch</dt>
+                                        <dt className="eyebrow !text-slate-500">Batch</dt>
                                         <dd className="text-xs font-mono text-slate-700 break-all">{record.extractedBatch || '—'}</dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Barcode</dt>
+                                        <dt className="eyebrow !text-slate-500">Barcode</dt>
                                         <dd className="text-xs font-mono text-slate-700 break-all">{record.extractedBarcode || '—'}</dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Prod. Date</dt>
+                                        <dt className="eyebrow !text-slate-500">Prod. Date</dt>
                                         <dd className="text-xs font-mono text-slate-700">{record.extractedProductionDate || '—'}</dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Exp. Date</dt>
+                                        <dt className="eyebrow !text-slate-500">Exp. Date</dt>
                                         <dd className="text-xs font-mono text-slate-700">{record.extractedExpiryDate || '—'}</dd>
                                     </div>
                                 </dl>
@@ -324,21 +325,21 @@ const AdminPage: React.FC = () => {
                             <table className="w-full text-sm text-left">
                                 <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
                                     <tr>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">User</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">Timestamp</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Product</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Batch</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Barcode</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">Prod / Exp</th>
-                                        <th scope="col" className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">MRP</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500">Status</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500">User</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500 whitespace-nowrap">Timestamp</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500">Product</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500">Batch</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500">Barcode</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500 whitespace-nowrap">Prod / Exp</th>
+                                        <th scope="col" className="px-5 py-3 eyebrow !text-slate-500">MRP</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {history.map((record) => (
                                         <tr key={record.id} className="bg-white hover:bg-slate-50 transition-colors">
                                             <td className="px-5 py-3.5">
-                                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-widest ${
+                                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase tracking-widest ${
                                                     record.isValid
                                                       ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                                       : 'bg-red-50 text-red-700 border border-red-200'
@@ -351,27 +352,27 @@ const AdminPage: React.FC = () => {
                                             <td className="px-5 py-3.5 whitespace-nowrap text-slate-600">
                                                 <div className="flex flex-col leading-tight">
                                                     <span className="text-xs font-medium text-slate-700">{new Date(record.timestamp).toLocaleDateString()}</span>
-                                                    <span className="text-[11px] text-slate-400">{new Date(record.timestamp).toLocaleTimeString()}</span>
+                                                    <span className="text-[11px] text-slate-500">{new Date(record.timestamp).toLocaleTimeString()}</span>
                                                 </div>
                                             </td>
-                                            <td className="px-5 py-3.5 text-slate-700">{record.productName || <span className="text-slate-400">—</span>}</td>
+                                            <td className="px-5 py-3.5 text-slate-700">{record.productName || <span className="text-slate-500">—</span>}</td>
                                             <td className="px-5 py-3.5">
                                                 {record.extractedBatch
-                                                    ? <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded">{record.extractedBatch}</span>
-                                                    : <span className="text-slate-400">—</span>}
+                                                    ? <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded whitespace-nowrap">{record.extractedBatch}</span>
+                                                    : <span className="text-slate-500">—</span>}
                                             </td>
                                             <td className="px-5 py-3.5">
                                                 {record.extractedBarcode
-                                                    ? <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded">{record.extractedBarcode}</span>
-                                                    : <span className="text-slate-400">—</span>}
+                                                    ? <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded whitespace-nowrap">{record.extractedBarcode}</span>
+                                                    : <span className="text-slate-500">—</span>}
                                             </td>
                                             <td className="px-5 py-3.5 whitespace-nowrap">
                                                 <div className="flex flex-col gap-0.5">
-                                                    <span className="text-xs font-mono text-slate-700"><span className="text-slate-400 mr-1">P:</span>{record.extractedProductionDate || '—'}</span>
-                                                    <span className="text-xs font-mono text-slate-700"><span className="text-slate-400 mr-1">E:</span>{record.extractedExpiryDate || '—'}</span>
+                                                    <span className="text-xs font-mono text-slate-700"><span className="text-slate-500 mr-1">P:</span>{record.extractedProductionDate || '—'}</span>
+                                                    <span className="text-xs font-mono text-slate-700"><span className="text-slate-500 mr-1">E:</span>{record.extractedExpiryDate || '—'}</span>
                                                 </div>
                                             </td>
-                                            <td className="px-5 py-3.5 font-mono text-xs text-slate-700">{record.extractedPrice || <span className="text-slate-400 font-sans">—</span>}</td>
+                                            <td className="px-5 py-3.5 font-mono text-xs text-slate-700">{record.extractedPrice || <span className="text-slate-500 font-sans">—</span>}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -393,7 +394,7 @@ const AdminPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setIsAddUserOpen(false)}
-                            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-lg border border-slate-200 transition-colors"
+                            className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-3 rounded-lg border border-slate-200 transition-colors"
                         >
                             Cancel
                         </button>
@@ -401,7 +402,7 @@ const AdminPage: React.FC = () => {
                             type="submit"
                             form="add-user-form"
                             disabled={isAddingUser || !canSubmitUser}
-                            className="press flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="press flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isAddingUser ? <Spinner /> : <PlusIcon className="w-4 h-4" />} Add User
                         </button>
@@ -411,7 +412,7 @@ const AdminPage: React.FC = () => {
                 <form id="add-user-form" onSubmit={handleAddUser} className="space-y-4">
                     {/* Username */}
                     <div>
-                        <label htmlFor="new-username" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Username</label>
+                        <label htmlFor="new-username" className="eyebrow block !text-slate-500 mb-1.5">Username</label>
                         <input
                             id="new-username"
                             value={newUsername}
@@ -419,7 +420,7 @@ const AdminPage: React.FC = () => {
                             placeholder="e.g., User5"
                             autoComplete="off"
                             autoFocus
-                            className={`w-full px-3 py-2.5 bg-white text-sm text-slate-900 placeholder-slate-400 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition ${
+                            className={`w-full px-3 py-3 bg-white text-sm text-slate-900 placeholder-slate-500 border rounded-lg focus:outline-none focus:ring-2 focus:border-transparent transition ${
                                 usernameTaken ? 'border-red-300 focus:ring-red-500' : 'border-slate-200 focus:ring-blue-500'
                             }`}
                         />
@@ -430,7 +431,7 @@ const AdminPage: React.FC = () => {
 
                     {/* Password */}
                     <div>
-                        <label htmlFor="new-password" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Password</label>
+                        <label htmlFor="new-password" className="eyebrow block !text-slate-500 mb-1.5">Password</label>
                         <div className="relative">
                             <input
                                 id="new-password"
@@ -439,12 +440,12 @@ const AdminPage: React.FC = () => {
                                 onChange={e => setNewPassword(e.target.value)}
                                 placeholder="Create a password"
                                 autoComplete="new-password"
-                                className="w-full px-3 py-2.5 pr-11 bg-white text-sm text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                className="w-full px-3 py-3 pr-11 bg-white text-sm text-slate-900 placeholder-slate-500 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowNewPassword(v => !v)}
-                                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600 transition"
+                                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-600 transition"
                                 aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                             >
                                 {showNewPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
@@ -456,7 +457,7 @@ const AdminPage: React.FC = () => {
                             {pwRules.map(rule => (
                                 <li key={rule.key} className="flex items-center gap-2 text-xs">
                                     <span className={`h-4 w-4 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
-                                        rule.ok ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-400'
+                                        rule.ok ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-500'
                                     }`}>
                                         {rule.ok ? (
                                             <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={4}>
@@ -474,13 +475,13 @@ const AdminPage: React.FC = () => {
 
                     {/* Role */}
                     <div>
-                        <label htmlFor="new-role" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Role</label>
+                        <label htmlFor="new-role" className="eyebrow block !text-slate-500 mb-1.5">Role</label>
                         <div className="relative">
                             <select
                                 id="new-role"
                                 value={newRole}
                                 onChange={e => setNewRole(e.target.value as 'admin' | 'staff')}
-                                className="w-full px-3 py-2.5 bg-white border border-slate-200 text-sm text-slate-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none pr-8"
+                                className="w-full px-3 py-3 bg-white border border-slate-200 text-sm text-slate-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none pr-8"
                             >
                                 <option value="staff">Staff — can validate products and view their own history</option>
                                 <option value="admin">Admin — full access, including user management</option>

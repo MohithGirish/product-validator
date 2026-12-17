@@ -5,6 +5,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { XIcon } from './icons/XIcon';
 import { CameraIcon } from './icons/CameraIcon';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import Portal from './common/Portal';
 
 interface CameraModalProps {
@@ -50,6 +51,7 @@ const CameraModal: React.FC<CameraModalProps> = ({ isOpen, onClose, onCapture })
   }, [isOpen]);
 
   useBodyScrollLock(isOpen);
+  useEscapeKey(isOpen, onClose);
 
   const handleCapture = () => {
     if (videoRef.current && canvasRef.current) {
@@ -88,7 +90,7 @@ const CameraModal: React.FC<CameraModalProps> = ({ isOpen, onClose, onCapture })
         <button
           onClick={onClose}
           aria-label="Close camera"
-          className="absolute top-3 right-3 text-white z-10 bg-black/50 rounded-full p-2.5 transition hover:bg-black/75"
+          className="absolute top-3 right-3 text-white z-10 bg-black/50 rounded-full p-3 transition hover:bg-black/75"
           style={{ marginTop: 'env(safe-area-inset-top, 0px)' }}
         >
           <XIcon className="w-5 h-5" />

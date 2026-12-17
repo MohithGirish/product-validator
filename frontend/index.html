@@ -48,6 +48,8 @@
               brand: { ...itcNavy, DEFAULT: itcNavy[600] },
               // Remap blue → ITC navy so legacy `blue-*` classes are on-brand.
               blue: itcNavy,
+              // Muted text on the pale page background: the stock slate-500 is 4.4:1 there, just under AA.
+              slate: { 500: '#5A6A80' },
               // A single, restrained accent for highlights/links (corporate cyan-navy).
               accent: { DEFAULT: '#0369A1', hover: '#075985', light: '#E8F1F8' },
             },
@@ -78,7 +80,7 @@
       html, body {
         background-color: #F4F6FA;
         color: #0C1830;
-        font-family: '"Plus Jakarta Sans"', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
@@ -149,11 +151,16 @@
          recolor (the `!` beats this rule regardless of stylesheet order). */
       .eyebrow {
         font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-        font-size: 0.625rem; font-weight: 600;
-        letter-spacing: 0.16em; text-transform: uppercase;
-        color: #64748B;
+        font-size: 0.6875rem; font-weight: 600;
+        letter-spacing: 0.14em; text-transform: uppercase;
+        color: #5A6A80;
       }
       html.dark .eyebrow { color: var(--text-3); }
+      /* Eyebrows recolour with `!text-*`, which the plain dark remaps below can't
+         match (the `!` is part of the class name), so give each its dark colour here. */
+      html.dark .\!text-slate-400, html.dark .\!text-slate-500, html.dark .\!text-slate-600 { color: var(--text-3) !important; }
+      html.dark .\!text-blue-700 { color: #9CC0FF !important; }
+      html.dark .\!text-red-700  { color: #FF9090 !important; }
 
       /* QC inspection stamp — the signature verdict seal. Double-ruled border +
          a slight rotation read as an inked rubber stamp. */
@@ -165,6 +172,12 @@
         border: 2.5px solid currentColor;
         box-shadow: inset 0 0 0 1.5px currentColor;
         transform: rotate(-3deg);
+        animation: stampIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      /* The verdict lands like a rubber stamp pressed onto the page: the one motion in the app. */
+      @keyframes stampIn {
+        from { opacity: 0; transform: rotate(-3deg) scale(1.22); }
+        to   { opacity: 1; transform: rotate(-3deg) scale(1); }
       }
       .stamp-pass { color: #047857; background-color: rgba(5,150,105,0.07); }
       .stamp-fail { color: #B91C1C; background-color: rgba(220,38,38,0.07); }
@@ -174,7 +187,7 @@
       /* Character-aligned code comparison (expected #/@ format vs scanned glyphs). */
       .code-diff { font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: 0.1em; line-height: 1.6; }
       .glyph { display: inline-block; min-width: 0.62em; text-align: center; }
-      .glyph-ph  { color: #94A3B8; }                                   /* placeholder #/@ */
+      .glyph-ph  { color: #5A6A80; }                                   /* placeholder #/@ (muted ink: 4.5:1+, still quieter than the literal characters) */
       .glyph-ok  { color: #047857; }                                   /* matched glyph  */
       .glyph-bad { color: #FFFFFF; background-color: #DC2626; border-radius: 3px; }
       html.dark .glyph-ph  { color: var(--text-3); }
@@ -204,7 +217,7 @@
         --text-4:    #717B8C;  /* faint text                      */
         /* Brighter, more saturated primary so buttons pop on dark. */
         --primary:        #3B6FD4;
-        --primary-hover:  #4C7DE0;
+        --primary-hover:  #3260C4;  /* darker than --primary so white button text stays above 4.5:1 on hover */
         --on-primary:     #FFFFFF;
         --ring:           #5B8DEF;
         color-scheme: dark;
@@ -219,6 +232,10 @@
       html.dark .bg-slate-100    { background-color: var(--surface-2) !important; }
       html.dark .bg-slate-200    { background-color: var(--surface-3) !important; }
       html.dark .bg-\[\#F4F6FA\] { background-color: var(--bg) !important; }
+      /* Translucent light fills (code-comparison panel, drop-zone hover/active tints) */
+      html.dark .bg-slate-50\/60 { background-color: var(--surface-2) !important; }
+      html.dark .bg-blue-50\/30, html.dark .bg-blue-50\/40, html.dark .bg-blue-50\/50, html.dark .bg-blue-50\/60,
+      html.dark .hover\:bg-blue-50\/30:hover, html.dark .hover\:bg-blue-50\/40:hover { background-color: rgba(91,141,239,0.10) !important; }
       /* The login branding panel and modal headers keep their navy gradient; the
          dark "Use Camera" / slate-900 buttons get a touch of lift so they don't
          vanish into the page. */
@@ -244,7 +261,9 @@
       html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border) !important; }
 
       /* Inputs: placeholders + hover fills */
-      html.dark .placeholder-slate-400::placeholder { color: var(--text-4) !important; }
+      html.dark .placeholder-slate-500::placeholder { color: var(--text-3) !important; }
+      /* Fields with no bg class would otherwise get the browser's neutral grey in dark. */
+      html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), html.dark textarea, html.dark select { background-color: var(--surface-2); }
       html.dark .hover\:bg-slate-50:hover  { background-color: var(--surface-2) !important; }
       html.dark .hover\:bg-slate-100:hover { background-color: var(--surface-3) !important; }
       html.dark .hover\:bg-slate-200:hover { background-color: var(--border-2) !important; }
@@ -252,11 +271,11 @@
       /* Primary buttons — brighter, more saturated blue for a premium, visible CTA.
          The app's `blue-600` is the brand navy (too dark on charcoal), so on dark
          we lift it to a vivid blue and add a subtle depth shadow. */
-      html.dark .bg-blue-600 { background-color: var(--primary) !important; color: var(--on-primary) !important; }
-      html.dark .hover\:bg-blue-700:hover,
+      html.dark .bg-blue-600, html.dark .bg-brand-600 { background-color: var(--primary) !important; color: var(--on-primary) !important; }
+      html.dark .hover\:bg-blue-700:hover, html.dark .hover\:bg-brand-700:hover, html.dark .bg-brand-700,
       html.dark .bg-blue-700 { background-color: var(--primary-hover) !important; }
       html.dark .bg-blue-600.shadow-sm,
-      html.dark .bg-blue-600.shadow-card { box-shadow: 0 2px 8px -1px rgba(59,111,212,0.45), 0 1px 2px rgba(0,0,0,0.4) !important; }
+      html.dark .bg-blue-600.shadow-card { box-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 2px 6px -1px rgba(0,0,0,0.35) !important; }
       /* Avatar / soft-blue chips */
       html.dark .bg-blue-100 { background-color: rgba(91,141,239,0.22) !important; }
       html.dark .text-blue-700, html.dark .text-brand-700, html.dark .text-blue-600, html.dark .text-brand-600 { color: #9CC0FF !important; }
@@ -272,7 +291,13 @@
       html.dark .bg-red-50     { background-color: rgba(239,68,68,0.15)  !important; }
       html.dark .bg-red-100    { background-color: rgba(239,68,68,0.22)  !important; }
       html.dark .bg-amber-50   { background-color: rgba(245,158,11,0.15) !important; }
+      html.dark .border-red-200     { border-color: rgba(239,68,68,0.35)  !important; }
+      html.dark .border-emerald-200 { border-color: rgba(16,185,129,0.35) !important; }
+      html.dark .border-amber-200   { border-color: rgba(245,158,11,0.35) !important; }
+      /* Blue chips (role, AUTO, engine) pair bg-blue-50 with a pale border that would stay a bright ring on graphite. */
+      html.dark .border-blue-200, html.dark .border-brand-100 { border-color: rgba(91,141,239,0.35) !important; }
       html.dark .text-emerald-700, html.dark .text-green-700, html.dark .text-green-800 { color: #4ADE9B !important; }
+      html.dark .text-red-600, html.dark .hover\:text-red-600:hover,
       html.dark .text-red-700,     html.dark .text-red-800   { color: #FF9090 !important; }
       html.dark .text-amber-700  { color: #F7C873 !important; }
 
@@ -290,8 +315,18 @@
       .camera-shutter-inner:active { background-color: #E5E7EB; }
       .camera-shutter svg { color: #374151; }
 
-      /* Focus ring — brighter on dark for visibility. */
+      /* Focus ring — brighter on dark for visibility. Form fields draw theirs with
+         Tailwind's `ring-blue-500` (navy), which is faint on charcoal, so lift it too. */
       html.dark :focus-visible { outline-color: var(--ring); }
+      html.dark .focus\:ring-blue-500:focus,
+      html.dark .focus-visible\:ring-blue-500:focus-visible { --tw-ring-color: var(--ring) !important; }
+
+      /* Browser surfaces: text selection, native checkboxes/radios and the caret
+         follow the brand instead of the system blue. */
+      ::selection { background: rgba(27, 51, 97, 0.18); }
+      html.dark ::selection { background: rgba(91, 141, 239, 0.35); }
+      input, select, textarea { accent-color: #1B3361; caret-color: #1B3361; }
+      html.dark input, html.dark select, html.dark textarea { accent-color: var(--primary); caret-color: var(--ring); }
 
       /* Dark scrollbars */
       html.dark ::-webkit-scrollbar-thumb { background: #3B424F; }
@@ -307,8 +342,35 @@
         transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
       }
 
+      /* Printable History report. Its layout is plain CSS here, not Tailwind classes:
+         the CDN builds a class's CSS only after the class appears in the page, and the
+         report is mounted just before window.print(), so on a fresh page the first
+         print rendered before its styles existed (a blank preview). */
+      .print-report { display: none; }
+      .print-report h1 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+      .print-report .report-meta { font-size: 0.75rem; line-height: 1rem; margin-top: 0.25rem; }
+      .print-report .report-totals { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; margin: 0.75rem 0; }
+      .print-report table { width: 100%; font-size: 10px; line-height: 1.4; border-collapse: collapse; }
+      .print-report th, .print-report td { border: 1px solid #999; padding: 0.25rem 0.375rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+      /* Only free text wraps anywhere: it lowers a column's minimum width, which squeezed the short
+         columns into splitting PASS or a barcode mid-word. Codes never wrap. */
+      .print-report .report-free { overflow-wrap: anywhere; }
+      .print-report .report-nowrap { white-space: nowrap; }
+      .print-report tr { break-inside: avoid; }
+      .print-report td.report-result { font-weight: 700; }
+
+      /* Black on white whatever the theme. The dark remaps above are !important,
+         so the report can't opt out with classes. */
+      @media print {
+        .print-report { display: block; }
+        html { color-scheme: light !important; }
+        html, html.dark, body, .bg-\[\#F4F6FA\], html.dark body, html.dark .bg-\[\#F4F6FA\] { background-color: #fff !important; color: #000 !important; }
+        .print-report, .print-report *,
+        html.dark .print-report, html.dark .print-report * { background: none !important; color: #000 !important; border-color: #999 !important; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        .animate-fade-in, .animate-slide-up, .animate-page-in { animation: none; }
+        .animate-fade-in, .animate-slide-up, .animate-page-in, .stamp { animation: none; }
         .press:active { transform: none; }
         * { scroll-behavior: auto !important; }
       }

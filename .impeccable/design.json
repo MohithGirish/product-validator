@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T13:20:54Z",
+  "title": "Design System: Factory Product Code Validator",
+  "extensions": {
+    "colorMeta": {
+      "itc-navy": {
+        "role": "primary",
+        "displayName": "ITC Navy",
+        "canonical": "#1B3361",
+        "tonalRamp": [
+          "#0C1830",
+          "#112141",
+          "#15294E",
+          "#1B3361",
+          "#2C4B82",
+          "#4C6CA3",
+          "#7F9BC4",
+          "#D7E0EE"
+        ]
+      },
+      "itc-navy-pressed": {
+        "role": "primary",
+        "displayName": "Pressed Navy",
+        "canonical": "#15294E",
+        "tonalRamp": [
+          "#070F1F",
+          "#0C1830",
+          "#112141",
+          "#15294E",
+          "#1B3361",
+          "#2C4B82",
+          "#4C6CA3",
+          "#B0C2DC"
+        ]
+      },
+      "pass-ink": {
+        "role": "secondary",
+        "displayName": "Pass Green",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "#064E3B",
+          "#065F46",
+          "#047857",
+          "#059669",
+          "#10B981",
+          "#6EE7B7",
+          "#D1FAE5",
+          "#ECFDF5"
+        ]
+      },
+      "fail-ink": {
+        "role": "secondary",
+        "displayName": "Fail Red",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#7F1D1D",
+          "#991B1B",
+          "#B91C1C",
+          "#DC2626",
+          "#EF4444",
+          "#FCA5A5",
+          "#FEE2E2",
+          "#FEF2F2"
+        ]
+      },
+      "caution-ink": {
+        "role": "tertiary",
+        "displayName": "Caution Amber",
+        "canonical": "#B45309",
+        "tonalRamp": [
+          "#78350F",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#F59E0B",
+          "#FCD34D",
+          "#FEF3C7",
+          "#FFFBEB"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#5A6A80",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E293B",
+          "#334155",
+          "#475569",
+          "#5A6A80",
+          "#94A3B8",
+          "#CBD5E1",
+          "#E2E8F0"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Cool Page",
+        "canonical": "#F4F6FA",
+        "tonalRamp": [
+          "#1E222A",
+          "#2E343F",
+          "#717B8C",
+          "#9BA4B3",
+          "#CBD5E1",
+          "#E2E8F0",
+          "#F4F6FA",
+          "#FFFFFF"
+        ]
+      },
+      "graphite-surface": {
+        "role": "neutral",
+        "displayName": "Graphite Card",
+        "canonical": "#1E222A",
+        "tonalRamp": [
+          "#14171C",
+          "#1E222A",
+          "#21262F",
+          "#262B34",
+          "#2E343F",
+          "#2F3540",
+          "#717B8C",
+          "#9BA4B3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "The one page heading."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Card and dialog headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, table text and form copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons and field labels."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "Stencilled labels above headings and fields, and every table header."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "The PASSED / FAILED verdict only."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Batch codes, barcodes, dates, prices and counts, with tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px 0 rgba(12,24,48,0.06), 0 1px 3px 0 rgba(12,24,48,0.05)",
+        "purpose": "Resting cards and tables."
+      },
+      {
+        "name": "card-lg",
+        "value": "0 4px 16px -2px rgba(12,24,48,0.10), 0 2px 6px -2px rgba(12,24,48,0.06)",
+        "purpose": "Dialogs, with a 1px ring at 5% navy-black."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 6px 20px -4px rgba(12,24,48,0.14), 0 3px 8px -3px rgba(12,24,48,0.08)",
+        "purpose": "History cards on hover."
+      },
+      {
+        "name": "dark-button",
+        "value": "0 1px 2px rgba(0,0,0,0.5), 0 2px 6px -1px rgba(0,0,0,0.35)",
+        "purpose": "Primary buttons on graphite. Neutral, never tinted."
+      }
+    ],
+    "motion": [
+      {
+        "name": "stamp-in",
+        "value": "0.26s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The verdict stamp pressing onto the result. The only decorative motion."
+      },
+      {
+        "name": "press",
+        "value": "0.12s ease, scale(0.98) on :active",
+        "purpose": "Buttons that use the press utility."
+      },
+      {
+        "name": "tab-colour",
+        "value": "150ms",
+        "purpose": "Navigation colour change."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a view. Navy fill, white text, presses to 98%.",
+      "html": "<button class=\"ds-btn-primary\">Validate Batch Code</button>",
+      "css": ".ds-btn-primary{background:#1B3361;color:#fff;font:600 14px/1.25 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;padding:12px 16px;min-height:44px;border:0;border-radius:8px;box-shadow:0 1px 2px 0 rgba(12,24,48,0.06),0 1px 3px 0 rgba(12,24,48,0.05);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background-color .15s ease}.ds-btn-primary:hover{background:#15294E}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid #2C4B82;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting action such as Use Camera, Start Over or Cancel. White with a hairline border.",
+      "html": "<button class=\"ds-btn-secondary\">Use Camera</button>",
+      "css": ".ds-btn-secondary{background:#fff;color:#334155;font:600 14px/1.25 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;padding:12px 16px;min-height:44px;border:1px solid #CBD5E1;border-radius:8px;cursor:pointer;transition:background-color .15s ease}.ds-btn-secondary:hover{background:#F8FAFC}.ds-btn-secondary:focus-visible{outline:2px solid #2C4B82;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "A white field with an eyebrow label tied to it. The focus ring is navy in light and a brighter blue in dark.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Barcode</span><input class=\"ds-input\" placeholder=\"8909081003363\" /></label>",
+      "css": ".ds-field{display:block;width:260px}.ds-field-label{display:block;margin-bottom:6px;font:600 11px/1.4 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;letter-spacing:.14em;text-transform:uppercase;color:#5A6A80}.ds-input{box-sizing:border-box;width:100%;background:#fff;color:#0F172A;font:400 14px/1.5 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;padding:12px 14px;border:1px solid #CBD5E1;border-radius:8px}.ds-input::placeholder{color:#5A6A80}.ds-input:focus{outline:none;border-color:#2C4B82;box-shadow:0 0 0 2px #2C4B82}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge-pass",
+      "description": "Pass and fail pills: mono, 11px, uppercase, with a dot. Colour is never the only signal.",
+      "html": "<span class=\"ds-badge ds-badge-pass\"><i></i>Passed</span> <span class=\"ds-badge ds-badge-fail\"><i></i>Failed</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:9999px;font:600 11px/1.4 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;letter-spacing:.14em;text-transform:uppercase;border:1px solid}.ds-badge i{width:6px;height:6px;border-radius:9999px;background:currentColor}.ds-badge-pass{color:#047857;background:#ECFDF5;border-color:#A7F3D0}.ds-badge-fail{color:#B91C1C;background:#FEF2F2;border-color:#FECACA}"
+    },
+    {
+      "name": "Navigation Tab",
+      "kind": "nav",
+      "description": "Desktop header tab: 56px tall, navy and underlined when active.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-tab ds-tab-active\">Validator</a><a class=\"ds-tab\">Database</a><a class=\"ds-tab\">History</a></nav>",
+      "css": ".ds-nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid #E2E8F0}.ds-tab{position:relative;display:flex;align-items:center;height:56px;padding:0 12px;font:500 14px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;color:#5A6A80;cursor:pointer;transition:color .15s ease}.ds-tab:hover{color:#0F172A}.ds-tab-active{color:#1B3361}.ds-tab-active::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:#1B3361}"
+    },
+    {
+      "name": "Record Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A history record: hairline border, soft shadow, status badge, and the printed code in mono.",
+      "html": "<article class=\"ds-card\"><header><b>Right Shift Jaggery Oats</b><span class=\"ds-badge ds-badge-pass\"><i></i>Passed</span></header><code class=\"ds-code\">16:47 01B11</code></article>",
+      "css": ".ds-card{width:300px;box-sizing:border-box;background:#fff;border:1px solid rgba(226,232,240,.7);border-radius:12px;box-shadow:0 1px 2px 0 rgba(12,24,48,0.06),0 1px 3px 0 rgba(12,24,48,0.05);padding:20px;font-family:'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;color:#0F172A}.ds-card header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font-size:14px}.ds-code{display:inline-block;padding:2px 8px;border-radius:4px;background:#F1F5F9;color:#334155;font:500 13px/1.6 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}.ds-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:9999px;font:600 11px/1.4 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;letter-spacing:.14em;text-transform:uppercase;border:1px solid}.ds-badge i{width:6px;height:6px;border-radius:9999px;background:currentColor}.ds-badge-pass{color:#047857;background:#ECFDF5;border-color:#A7F3D0}"
+    },
+    {
+      "name": "Verdict Stamp",
+      "kind": "custom",
+      "refersTo": "verdict-stamp-fail",
+      "description": "The one expressive element. A double-ruled seal set at -3 degrees that presses onto the result.",
+      "html": "<span class=\"ds-stamp ds-stamp-pass\">Passed</span> <span class=\"ds-stamp ds-stamp-fail\">Failed</span>",
+      "css": ".ds-stamp{display:inline-flex;align-items:center;gap:6px;font:700 16px/1.5 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;letter-spacing:.18em;text-transform:uppercase;padding:8px 15px;border-radius:10px;border:2.5px solid currentColor;box-shadow:inset 0 0 0 1.5px currentColor;transform:rotate(-3deg);margin:8px}.ds-stamp-pass{color:#047857}.ds-stamp-fail{color:#B91C1C}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Inspector's Tag",
+    "overview": "This is a working tool for people checking printed codes on a factory floor, on a phone, often in bad light. It borrows its character from the paperwork of inspection: stencilled instrument tags for labels, a typewriter-steady mono face for every printed code, and one rubber stamp that says PASSED or FAILED. Everything else stays out of the way. The tone is precise, calm and trustworthy: closer to a well-kept calibration certificate than to a dashboard.\n\nThe brand is ITC's deep navy, used as an ink rather than a decoration. It carries the primary action, the active tab and the logo, and nothing else is allowed to be loud. Surfaces are white cards on a pale cool page in light mode, and stepped graphite layers (never pure black) in dark mode. Depth is quiet: hairline borders and soft neutral shadows. The only expressive moment in the product is the verdict stamp in the result dialog, which lands with a short press. Its motion is the one animation that is allowed to draw the eye.\n\nThe printed code is the hero. Codes, dates, barcodes and counts are set in JetBrains Mono with tabular figures so columns of them align and so the character-by-character comparison against the master format can be read at a glance. Sans type carries everything people read as words.",
+    "keyCharacteristics": [
+      "Navy-as-ink on cool neutrals, with a separate graphite theme that keeps the same hierarchy.",
+      "Mono for data and instrument labels, Plus Jakarta Sans for language.",
+      "One expressive element (the stamp); every other state change is a short, plain fade or slide.",
+      "Pass and fail are always carried by text and shape as well as colour.",
+      "44px touch targets on phones, 11px as the smallest text anywhere."
+    ],
+    "rules": [
+      {
+        "name": "The Navy-As-Ink Rule",
+        "body": "Navy marks the one action and the one place you are. If a second thing on a screen is navy, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Means Status Rule",
+        "body": "Green, red and amber appear only where something passed, failed or fell back. Never as decoration, never as a brand accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Muted Floor Rule",
+        "body": "No text is lighter than Muted Ink (#5A6A80), and in dark mode none is dimmer than #9BA4B3. Lighter greys (slate-400 and paler) are for icons and hairlines only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed-Is-Mono Rule",
+        "body": "Anything that appears on a pack, or that was read from one, is set in mono with tabular figures. Words are never set in mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Eleven-Pixel Floor Rule",
+        "body": "No text is smaller than 11px. Use the eyebrow for small labels, not a smaller size.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Glow Rule",
+        "body": "Shadows have an offset and are neutral. A coloured halo, in either theme, is wrong.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the eyebrow for every field label, section label and table header, in Muted Ink or Pressed Navy.",
+      "Do set codes, dates, barcodes and counts in mono with tabular figures.",
+      "Do keep touch targets at 44px or more on phones (icon buttons are `h-11 w-11` on phones and may shrink on desktop) and text at 11px or more.",
+      "Do reuse `ConfirmDialog` and `Modal` for dialogs, and surface errors inline.",
+      "Do check every new view in both themes at 360, 390, 768 and 1280px, and keep it to AA contrast.",
+      "Do keep the History report printing black on white whatever the theme."
+    ],
+    "donts": [
+      "Don't add a coloured glow, gradient text, or a one-sided coloured border on a rounded box.",
+      "Don't use slate-400 or paler for text, or a second brand colour.",
+      "Don't put `dark:` variants in components: dark mode is a remap in `index.html`, so use the light utility and let it map.",
+      "Don't change the navy ramp, the two fonts, or the logo file.",
+      "Don't add motion beyond a 150-300ms fade or slide, and never animate anything but the stamp for effect.",
+      "Don't use a native `alert()`, `confirm()` or `prompt()`."
+    ]
+  }
+}

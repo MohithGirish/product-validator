@@ -1,11 +1,13 @@
 // Shows the outcome of a validation: overall pass/fail, then each check with
 // expected vs. found values. The batch code is shown character by character,
-// highlighting characters that don't fit the expected format.
+// highlighting characters that don't fit the expected format. Done, Escape or a
+// click outside closes it.
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ValidationRecord, ValidationCheck } from '../types';
 import { XIcon } from './icons/XIcon';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import Portal from './common/Portal';
 
 interface ResultModalProps {
@@ -35,7 +37,7 @@ const BatchDiff: React.FC<{ format: string; actual: string }> = ({ format, actua
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline gap-3">
-        <span className="eyebrow !text-slate-400 w-[4.5rem] flex-shrink-0">Reference</span>
+        <span className="eyebrow !text-slate-500 w-[4.5rem] flex-shrink-0">Reference</span>
         <div className="code-diff text-base">
           {cells.map(({ f }, i) => (
             <span key={i} className={`glyph ${f === '#' || f === '@' ? 'glyph-ph' : 'text-slate-700'}`}>{show(f)}</span>
@@ -43,14 +45,14 @@ const BatchDiff: React.FC<{ format: string; actual: string }> = ({ format, actua
         </div>
       </div>
       <div className="flex items-baseline gap-3">
-        <span className="eyebrow !text-slate-400 w-[4.5rem] flex-shrink-0">Scanned</span>
+        <span className="eyebrow !text-slate-500 w-[4.5rem] flex-shrink-0">Scanned</span>
         <div className="code-diff text-base">
           {cells.map(({ f, a }, i) => (
             <span key={i} className={`glyph ${f !== undefined && matchesSlot(f, a) ? 'glyph-ok' : 'glyph-bad'}`}>{show(a)}</span>
           ))}
         </div>
       </div>
-      <p className="text-[10px] text-slate-400 pl-[5.25rem] pt-0.5">
+      <p className="text-[11px] text-slate-500 pl-[5.25rem] pt-0.5">
         <span className="font-mono text-slate-500">#</span> any digit&nbsp;&nbsp;·&nbsp;&nbsp;
         <span className="font-mono text-slate-500">@</span> any letter
       </p>
@@ -66,7 +68,7 @@ const Verdict: React.FC<{ check: ValidationCheck }> = ({ check }) => {
       ? 'bg-emerald-50 text-emerald-700'
       : 'bg-red-50 text-red-700';
   return (
-    <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${cls}`}>
+    <span className={`text-[11px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${cls}`}>
       {info ? 'Info' : check.passed ? 'Pass' : 'Fail'}
     </span>
   );
@@ -82,11 +84,11 @@ const CheckRow: React.FC<{ check: ValidationCheck }> = ({ check }) => {
       </div>
       <div className="mt-2 grid grid-cols-2 gap-3 text-xs">
         <div>
-          <p className="eyebrow !text-slate-400 mb-0.5">Expected</p>
+          <p className="eyebrow !text-slate-500 mb-0.5">Expected</p>
           <p className="font-mono text-slate-700 break-words">{check.expected || '—'}</p>
         </div>
         <div>
-          <p className="eyebrow !text-slate-400 mb-0.5">Found</p>
+          <p className="eyebrow !text-slate-500 mb-0.5">Found</p>
           <p className={`font-mono break-words ${check.passed || info ? 'text-slate-700' : 'text-red-600 font-semibold'}`}>
             {check.actual || '—'}
           </p>
@@ -99,6 +101,11 @@ const CheckRow: React.FC<{ check: ValidationCheck }> = ({ check }) => {
 const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) => {
   useBodyScrollLock(isOpen);
 
+  useEscapeKey(isOpen, onClose);
+
+  // Fixed per result: a plain `new Date()` in the render body would change on every re-render.
+  const inspectedAt = useMemo(() => new Date().toLocaleString(), [result]);
+
   if (!isOpen || !result) return null;
 
   const isValid = result.isValid;
@@ -107,22 +114,21 @@ const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) =>
   const ledger = checks.filter(c => c.key !== 'batchCode'); // batch shown as the diff above
   const showDiff = Boolean(batchCheck && result.expectedBatchFormat && result.extractedBatch);
   const method = result.validationMethod === 'manual' ? 'Manual Entry' : 'OCR Scan';
-  const inspectedAt = new Date().toLocaleString();
 
   return (
     <Portal>
     <div
-      className="fixed inset-0 bg-black/60 flex justify-center items-center z-[60] p-4 overflow-y-auto animate-fade-in"
+      className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-[60] p-4 overflow-y-auto animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={isValid ? 'Inspection passed' : 'Inspection failed'}
     >
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md my-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="relative bg-white rounded-2xl shadow-card-lg ring-1 ring-slate-900/5 w-full max-w-md my-auto" onClick={(e) => e.stopPropagation()}>
         {/* Close */}
         <button
           onClick={onClose}
-          className="absolute top-3.5 right-3.5 h-7 w-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition z-10"
+          className="absolute top-2 right-2 h-11 w-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition z-10"
           aria-label="Close"
         >
           <XIcon className="h-4 w-4" />
@@ -130,7 +136,7 @@ const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) =>
 
         {/* ── Certificate header ─────────────────────────────── */}
         <div className="px-6 pt-7 pb-5 border-b border-slate-100">
-          <p className="eyebrow !text-slate-400">Inspection Result</p>
+          <p className="eyebrow !text-slate-500">Inspection Result</p>
           <div className="mt-3 flex items-center gap-4">
             <span className={`stamp flex-shrink-0 ${isValid ? 'stamp-pass' : 'stamp-fail'}`}>
               {isValid ? 'Passed' : 'Failed'}
@@ -142,7 +148,7 @@ const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) =>
               <p className="text-[11px] font-mono text-slate-500 mt-1">
                 {method} · <span className="capitalize">{result.marketType ?? '—'}</span> market
               </p>
-              <p className="text-[11px] font-mono text-slate-400 mt-0.5">{inspectedAt}</p>
+              <p className="text-[11px] font-mono text-slate-500 mt-0.5">{inspectedAt}</p>
             </div>
           </div>
 
@@ -159,7 +165,7 @@ const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) =>
           {showDiff && (
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <p className="eyebrow !text-slate-400">Code Comparison</p>
+                <p className="eyebrow !text-slate-500">Code Comparison</p>
                 {batchCheck && <Verdict check={batchCheck} />}
               </div>
               <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/60">
@@ -170,7 +176,7 @@ const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) =>
 
           {ledger.length > 0 && (
             <div>
-              <p className="eyebrow !text-slate-400 mb-2">Inspection Checks</p>
+              <p className="eyebrow !text-slate-500 mb-2">Inspection Checks</p>
               <ul className="space-y-2.5">
                 {ledger.map(c => <CheckRow key={c.key} check={c} />)}
               </ul>
@@ -181,7 +187,8 @@ const ResultModal: React.FC<ResultModalProps> = ({ isOpen, onClose, result }) =>
         <div className="px-6 pb-6 pt-2">
           <button
             onClick={onClose}
-            className="press w-full bg-blue-600 text-white py-2.5 rounded-xl text-sm font-bold hover:bg-blue-700 transition"
+            autoFocus
+            className="press w-full bg-blue-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-blue-700 transition"
           >
             Done
           </button>

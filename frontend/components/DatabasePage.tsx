@@ -9,7 +9,9 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import Portal from './common/Portal';
+import ConfirmDialog from './common/ConfirmDialog';
 import { ProductData } from '../types';
 import { databaseService } from '../services/databaseService';
 import { extractProductInfoFromImage, extractBatchFormatFromImage } from '../services/imageExtractionService';
@@ -55,6 +57,7 @@ export const ProductFormModal: React.FC<{
     
     // State for camera
     const [isCameraOpen, setIsCameraOpen] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
     const [cameraTarget, setCameraTarget] = useState<'barcode' | 'batchFormat' | null>(null);
 
     // State for barcode scanning step
@@ -113,6 +116,7 @@ export const ProductFormModal: React.FC<{
 
     useEffect(() => {
         if (isOpen) {
+            setSubmitError(null);
             resetBarcodeStepState();
             resetBatchStepState();
 
@@ -151,6 +155,8 @@ export const ProductFormModal: React.FC<{
     }, []);
 
     useBodyScrollLock(isOpen);
+    // Escape closes the form, except while the camera is open on top of it.
+    useEscapeKey(isOpen && !isCameraOpen, onClose);
 
     if (!isOpen) return null;
 
@@ -322,6 +328,7 @@ export const ProductFormModal: React.FC<{
     // --- Main Form Submit ---
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setSubmitError(null);
 
         const allProducts = await databaseService.getProducts();
         const duplicate = allProducts.find(p => 
@@ -331,7 +338,7 @@ export const ProductFormModal: React.FC<{
         );
 
         if (duplicate) {
-            alert(`Error: A product with barcode "${formData.barcode}" for the "${formData.marketType} market" already exists.`);
+            setSubmitError(`A product with barcode "${formData.barcode}" for the "${formData.marketType} market" already exists.`);
             return;
         }
 
@@ -345,7 +352,7 @@ export const ProductFormModal: React.FC<{
             await onSave(productToSave);
             onClose();
         } catch (err: any) {
-            alert(`Could not save the product: ${err.message || 'server error'}`);
+            setSubmitError(`Could not save the product: ${err.message || 'server error'}`);
         }
     };
     
@@ -357,7 +364,7 @@ export const ProductFormModal: React.FC<{
 
     const renderBarcodeScanner = () => (
         <form onSubmit={handleBarcodeSubmit} className="flex flex-col min-h-0 flex-1">
-            <button type="button" onClick={onClose} className="absolute top-4 right-4 z-10 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" aria-label="Close"><XIcon /></button>
+            <button type="button" onClick={onClose} className="absolute top-3 right-3 z-10 h-11 w-11 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors" aria-label="Close"><XIcon /></button>
 
             <div className="p-6 sm:p-8 overflow-y-auto hide-scrollbar">
             <div className="mb-6">
@@ -368,6 +375,10 @@ export const ProductFormModal: React.FC<{
             <div
                 className="flex justify-center items-center px-6 py-10 border-2 border-dashed rounded-xl cursor-pointer transition-all duration-200 group border-slate-300 hover:border-blue-500 hover:bg-blue-50/40"
                 onClick={() => barcodeFileInputRef.current?.click()}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); barcodeFileInputRef.current?.click(); } }}
+                role="button"
+                tabIndex={0}
+                aria-label="Upload barcode image"
             >
                 <div className="text-center flex flex-col items-center justify-center">
                     {barcodeImageUrl ? (
@@ -380,7 +391,7 @@ export const ProductFormModal: React.FC<{
                                 </span>
                             </div>
                             <p className="text-sm font-semibold text-slate-700">Upload barcode image</p>
-                            <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 4 MB</p>
+                            <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 4 MB</p>
                         </>
                     )}
                 </div>
@@ -390,19 +401,19 @@ export const ProductFormModal: React.FC<{
             {barcodeImageFile && (
                 <div className="mt-4 flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg">
                     <p className="text-sm font-medium text-slate-700 truncate">{barcodeImageFile.name}</p>
-                    <button type="button" onClick={resetBarcodeStepState} className="ml-4 text-slate-400 hover:text-red-500 transition-colors" aria-label="Remove image"><XCircleIcon className="w-5 h-5"/></button>
+                    <button type="button" onClick={resetBarcodeStepState} className="ml-4 -my-2 -mr-2 h-11 w-11 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-600 transition-colors flex-shrink-0" aria-label="Remove image"><XCircleIcon className="w-5 h-5"/></button>
                 </div>
             )}
 
             <div className="mt-4 flex items-center gap-3">
                 <span className="flex-1 border-t border-slate-200"></span>
-                <span className="text-xs font-semibold text-slate-400">OR</span>
+                <span className="eyebrow !text-slate-500">OR</span>
                 <span className="flex-1 border-t border-slate-200"></span>
             </div>
             <button
                 type="button"
                 onClick={() => { setCameraTarget('barcode'); setIsCameraOpen(true); }}
-                className="w-full mt-4 flex justify-center items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors shadow-sm"
+                className="w-full mt-4 flex justify-center items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-sm px-4 py-3 rounded-lg transition-colors"
             >
                 <CameraIcon className="w-4 h-4" /> Use Camera
             </button>
@@ -420,13 +431,13 @@ export const ProductFormModal: React.FC<{
                 <button
                     type="button"
                     onClick={handleSkipToManualEntry}
-                    className="text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors text-center sm:text-left"
+                    className="py-3 sm:py-1 text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors text-center sm:text-left"
                 >
                     Skip — enter details manually
                 </button>
                 <div className="flex justify-end gap-3">
-                    <button type="button" onClick={onClose} className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-lg border border-slate-200 transition-colors">Cancel</button>
-                    <button type="submit" disabled={barcodeScanStatus === 'loading' || !barcodeImageFile} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    <button type="button" onClick={onClose} className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-3 rounded-lg border border-slate-200 transition-colors">Cancel</button>
+                    <button type="submit" disabled={barcodeScanStatus === 'loading' || !barcodeImageFile} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                         {barcodeScanStatus === 'loading' && <Spinner/>} Next: Add Details
                     </button>
                 </div>
@@ -437,7 +448,7 @@ export const ProductFormModal: React.FC<{
 
     const renderDetailsForm = () => (
         <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
-            <button type="button" onClick={onClose} className="absolute top-4 right-4 z-10 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" aria-label="Close"><XIcon /></button>
+            <button type="button" onClick={onClose} className="absolute top-3 right-3 z-10 h-11 w-11 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors" aria-label="Close"><XIcon /></button>
 
             <div className="p-6 sm:p-8 overflow-y-auto hide-scrollbar">
             <div className="mb-6">
@@ -448,13 +459,13 @@ export const ProductFormModal: React.FC<{
             <div className="space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                         <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Product Name</label>
-                         <input name="productName" value={formData.productName} onChange={handleChange} placeholder="e.g., Dark Fantasy Choco Fills" className="w-full px-3 py-2.5 bg-white text-sm text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" required />
+                         <label htmlFor="pf-productName" className="eyebrow block !text-slate-500 mb-1.5">Product Name</label>
+                         <input id="pf-productName" name="productName" value={formData.productName} onChange={handleChange} placeholder="e.g., Dark Fantasy Choco Fills" className="w-full px-3 py-3 bg-white text-sm text-slate-900 placeholder-slate-500 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition" required />
                     </div>
                      <div>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Market Type</label>
+                        <label htmlFor="pf-marketType" className="eyebrow block !text-slate-500 mb-1.5">Market Type</label>
                         <div className="relative">
-                            <select name="marketType" value={formData.marketType} onChange={handleChange} className="w-full px-3 py-2.5 bg-white border border-slate-200 text-sm text-slate-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none pr-8">
+                            <select id="pf-marketType" name="marketType" value={formData.marketType} onChange={handleChange} className="w-full px-3 py-3 bg-white border border-slate-200 text-sm text-slate-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none pr-8">
                                 <option value="general">General Market</option>
                                 <option value="modern">Modern Market</option>
                             </select>
@@ -466,8 +477,8 @@ export const ProductFormModal: React.FC<{
                 </div>
 
                 <div>
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Barcode</label>
-                    <input name="barcode" value={formData.barcode} onChange={handleChange} placeholder="Scan or enter barcode" className={`w-full px-3 py-2.5 text-sm font-mono text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition ${initialBarcode ? 'bg-slate-50' : 'bg-white'}`} required readOnly={!!initialBarcode} />
+                    <label htmlFor="pf-barcode" className="eyebrow block !text-slate-500 mb-1.5">Barcode</label>
+                    <input id="pf-barcode" name="barcode" value={formData.barcode} onChange={handleChange} placeholder="Scan or enter barcode" className={`w-full px-3 py-3 text-sm font-mono text-slate-900 placeholder-slate-500 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition ${initialBarcode ? 'bg-slate-50' : 'bg-white'}`} required readOnly={!!initialBarcode} />
                     {/* Offer to auto-scan instead — only in the add-from-scratch flow. */}
                     {!product && !initialBarcode && (
                         <button
@@ -488,7 +499,7 @@ export const ProductFormModal: React.FC<{
                             <h3 className="text-sm font-semibold text-slate-900">Batch Code Format</h3>
                             <p className="text-xs text-slate-500 mt-0.5">Upload a batch image to auto-infer format, MRP, and shelf-life.</p>
                         </div>
-                        <span className="text-[10px] font-bold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded">Auto</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wide bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded">Auto</span>
                     </div>
 
                     <div className="flex justify-center items-center px-6 py-8 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl bg-white transition-colors">
@@ -510,18 +521,18 @@ export const ProductFormModal: React.FC<{
                                         <span>Upload an image</span>
                                         <input id="batch-format-file-upload" name="batch-format-file-upload" type="file" className="sr-only" ref={batchFileInputRef} onChange={handleBatchFormatFileChange} accept="image/*" />
                                     </label>
-                                    <span className="text-slate-400">or use</span>
+                                    <span className="text-slate-500">or use</span>
                                     <button type="button" onClick={() => { setCameraTarget('batchFormat'); setIsCameraOpen(true); }} className="font-semibold text-blue-600 hover:text-blue-700 focus:outline-none">camera</button>
                                 </div>
                             )}
-                            <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 4 MB</p>
+                            <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 4 MB</p>
                         </div>
                     </div>
 
                     {batchFormatImageFile && (
                         <div className="flex items-center justify-between bg-white border border-slate-200 px-3 py-2.5 rounded-lg">
                             <p className="text-sm font-medium text-slate-700 truncate">{batchFormatImageFile.name}</p>
-                            <button type="button" onClick={resetBatchStepState} className="ml-4 text-slate-400 hover:text-red-500 transition-colors" aria-label="Remove image"><XCircleIcon className="w-5 h-5"/></button>
+                            <button type="button" onClick={resetBatchStepState} className="ml-4 -my-2 -mr-2 h-11 w-11 flex items-center justify-center rounded-lg text-slate-500 hover:text-red-600 transition-colors flex-shrink-0" aria-label="Remove image"><XCircleIcon className="w-5 h-5"/></button>
                         </div>
                     )}
 
@@ -536,7 +547,7 @@ export const ProductFormModal: React.FC<{
 
                     {formData.batchNumberFormat && (
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Editable Format (click to change)</label>
+                            <p className="eyebrow !text-slate-500 mb-2">Editable Format (click to change)</p>
                             <div className="flex flex-wrap gap-1 bg-white p-2.5 border border-slate-200 rounded-lg">
                                 {formData.batchNumberFormat.split('').map((char, index) => (
                                     <div key={index} className="relative">
@@ -544,7 +555,7 @@ export const ProductFormModal: React.FC<{
                                             type="button"
                                             title={char === '#' ? 'Variable Number' : char === '@' ? 'Variable Alphabet' : `Fixed character: ${char}`}
                                             onClick={() => handleFormatCharClick(index)}
-                                            className={`w-8 h-8 flex items-center justify-center font-mono text-lg rounded transition-colors ${
+                                            className={`w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center font-mono text-lg rounded transition-colors ${
                                                 activeEditorIndex === index
                                                     ? 'bg-amber-400 text-slate-900 ring-2 ring-amber-500'
                                                     : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
@@ -559,8 +570,9 @@ export const ProductFormModal: React.FC<{
                                                     <button type="button" onClick={() => handleFormatChange('#')} className="flex-1 h-10 rounded-lg bg-blue-600 text-white font-mono text-xl hover:bg-blue-700 transition-colors">#</button>
                                                     <button type="button" onClick={() => handleFormatChange('@')} className="flex-1 h-10 rounded-lg bg-slate-700 text-white font-mono text-xl hover:bg-slate-800 transition-colors">@</button>
                                                 </div>
-                                                <label className="text-xs font-medium text-slate-500">Or enter a fixed character:</label>
+                                                <label htmlFor="pf-fixedChar" className="text-xs font-medium text-slate-500">Or enter a fixed character:</label>
                                                 <input
+                                                    id="pf-fixedChar"
                                                     type="text"
                                                     maxLength={1}
                                                     onKeyDown={(e) => { if(e.key === "Enter") { e.preventDefault(); handleFormatChange(e.currentTarget.value) }}}
@@ -582,7 +594,7 @@ export const ProductFormModal: React.FC<{
                         the user see and correct it before saving. */}
                     {(formData.batchInfoText || formData.batchNumberFormat) && (
                         <div>
-                            <label htmlFor="batchInfoText" className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                            <label htmlFor="batchInfoText" className="eyebrow block !text-slate-500 mb-1.5">
                                 Full Information Block
                             </label>
                             <p className="text-xs text-slate-500 mb-2">
@@ -596,11 +608,11 @@ export const ProductFormModal: React.FC<{
                                 rows={Math.min(8, Math.max(3, (formData.batchInfoText || '').split('\n').length + 1))}
                                 placeholder={'e.g.\n16:47 01B11\nPKD 01 NOV 24\nUSE BY 27 JAN 25\nMRP 100/- (₹10/g)'}
                                 spellCheck={false}
-                                className="w-full px-3 py-2.5 bg-white text-sm font-mono text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-y leading-relaxed"
+                                className="w-full px-3 py-3 bg-white text-sm font-mono text-slate-900 placeholder-slate-500 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-y leading-relaxed"
                             />
                             {formData.batchInfoText && (
                                 <div className="mt-2">
-                                    <p className="eyebrow !text-slate-400 mb-1">Generalized pattern (what gets matched)</p>
+                                    <p className="eyebrow !text-slate-500 mb-1">Generalized pattern (what gets matched)</p>
                                     <pre className="whitespace-pre-wrap text-xs font-mono text-slate-600 bg-white border border-slate-200 rounded-lg p-2.5 leading-relaxed">{generalizedBatchInfoBlock(formData.batchInfoText)}</pre>
                                 </div>
                             )}
@@ -624,15 +636,16 @@ export const ProductFormModal: React.FC<{
                         </div>
                         {formData.mrpApplicable && (
                             <div>
-                                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">MRP (₹)</label>
+                                <label htmlFor="pf-mrp" className="eyebrow block !text-slate-500 mb-1.5">MRP (₹)</label>
                                 <input
+                                    id="pf-mrp"
                                     name="mrp"
                                     type="number"
                                     value={formData.mrp ?? ''}
                                     onChange={handleChange}
                                     placeholder="e.g., 45.00"
                                     step="0.01"
-                                    className="w-full px-3 py-2.5 bg-white text-sm text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                    className="w-full px-3 py-3 bg-white text-sm text-slate-900 placeholder-slate-500 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                                 />
                             </div>
                         )}
@@ -641,24 +654,26 @@ export const ProductFormModal: React.FC<{
                 <div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Shelf Life</label>
+                            <label htmlFor="pf-shelfLife" className="eyebrow block !text-slate-500 mb-1.5">Shelf Life</label>
                             <input
+                                id="pf-shelfLife"
                                 name="shelfLife"
                                 type="number"
                                 value={formData.shelfLife ?? ''}
                                 onChange={handleChange}
                                 placeholder="e.g., 180"
-                                className="w-full px-3 py-2.5 bg-white text-sm text-slate-900 placeholder-slate-400 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                className="w-full px-3 py-3 bg-white text-sm text-slate-900 placeholder-slate-500 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Unit</label>
+                            <label htmlFor="pf-shelfLifeUnit" className="eyebrow block !text-slate-500 mb-1.5">Unit</label>
                             <div className="relative">
                                 <select
+                                    id="pf-shelfLifeUnit"
                                     name="shelfLifeUnit"
                                     value={formData.shelfLifeUnit ?? 'days'}
                                     onChange={handleChange}
-                                    className="w-full px-3 py-2.5 bg-white border border-slate-200 text-sm text-slate-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none pr-8"
+                                    className="w-full px-3 py-3 bg-white border border-slate-200 text-sm text-slate-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none pr-8"
                                 >
                                     <option value="days">Days</option>
                                     <option value="months">Months</option>
@@ -672,17 +687,25 @@ export const ProductFormModal: React.FC<{
                 </div>
             </div>
             </div>
+            {submitError && (
+                <div className="flex-shrink-0 mx-6 sm:mx-8 mb-4 flex items-start gap-2.5 rounded-lg bg-red-50 border border-red-200 p-3" role="alert">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <p className="text-sm text-red-700 min-w-0 break-words">{submitError}</p>
+                </div>
+            )}
             <div className="flex-shrink-0 flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 rounded-b-2xl sm:px-8 sm:py-5">
-                <button type="button" onClick={onClose} className="flex-1 sm:flex-none bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-lg border border-slate-200 transition-colors">Cancel</button>
-                <button type="submit" className="press flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm">Save Product</button>
+                <button type="button" onClick={onClose} className="flex-1 sm:flex-none bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-3 rounded-lg border border-slate-200 transition-colors">Cancel</button>
+                <button type="submit" className="press flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 py-3 rounded-lg shadow-sm">Save Product</button>
             </div>
         </form>
     );
 
     return (
         <Portal>
-        <div className="fixed inset-0 bg-black/60 flex justify-center items-center z-[60] p-3 sm:p-4 animate-fade-in" onClick={onClose}>
-            <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden animate-slide-up" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-[60] p-3 sm:p-4 animate-fade-in" onClick={onClose}>
+            <div className="relative bg-white rounded-2xl shadow-card-lg ring-1 ring-slate-900/5 w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden animate-slide-up" onClick={(e) => e.stopPropagation()}>
                 {step === 'barcode' ? renderBarcodeScanner() : renderDetailsForm()}
             </div>
             <CameraModal
@@ -694,64 +717,6 @@ export const ProductFormModal: React.FC<{
         </Portal>
     );
 };
-
-const DeleteConfirmationModal: React.FC<{
-    isOpen: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
-    product: ProductData | null;
-}> = ({ isOpen, onClose, onConfirm, product }) => {
-    useBodyScrollLock(isOpen && !!product);
-
-    if (!isOpen || !product) return null;
-
-    return (
-        <Portal>
-        <div className="fixed inset-0 bg-black/60 flex justify-center items-center z-[60] p-4 overflow-y-auto animate-fade-in" onClick={onClose}>
-            <div className="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md my-auto animate-slide-up" onClick={(e) => e.stopPropagation()}>
-                <div className="p-6 sm:p-7">
-                    <div className="flex items-center gap-3 mb-4">
-                        <div className="h-12 w-12 rounded-full bg-red-50 flex items-center justify-center flex-shrink-0 ring-4 ring-red-50/60">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Delete product?</h2>
-                            <p className="text-sm text-slate-500 mt-0.5">This action cannot be undone.</p>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm space-y-2.5">
-                        <div className="flex justify-between gap-3">
-                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Product</span>
-                            <span className="font-semibold text-slate-800 text-right truncate">{product.productName}</span>
-                        </div>
-                        <div className="flex justify-between gap-3">
-                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Barcode</span>
-                            <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded">{product.barcode}</span>
-                        </div>
-                        <div className="flex justify-between gap-3">
-                            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Market</span>
-                            <span className="capitalize text-slate-800 font-medium">{product.marketType}</span>
-                        </div>
-                    </div>
-
-                    <div className="mt-6 flex justify-end gap-3">
-                        <button onClick={onClose} className="bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-lg border border-slate-200 transition-colors">
-                            Cancel
-                        </button>
-                        <button onClick={onConfirm} className="bg-red-600 hover:bg-red-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-sm transition-colors">
-                            Delete Product
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        </Portal>
-    );
-};
-
 
 const DatabasePage: React.FC = () => {
     const { user } = useAuth();
@@ -840,11 +805,31 @@ const DatabasePage: React.FC = () => {
                 onSave={handleSaveProduct}
                 product={editingProduct}
             />
-            <DeleteConfirmationModal
-                isOpen={isDeleteModalOpen}
-                onClose={handleCancelDelete}
+            <ConfirmDialog
+                isOpen={isDeleteModalOpen && !!productToDelete}
+                title="Delete product?"
+                message={productToDelete && (
+                    <>
+                        <p>This action cannot be undone.</p>
+                        <dl className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+                            <div className="flex justify-between gap-3">
+                                <dt className="eyebrow !text-slate-500">Product</dt>
+                                <dd className="min-w-0 font-semibold text-slate-800 text-right truncate">{productToDelete.productName}</dd>
+                            </div>
+                            <div className="flex justify-between gap-3">
+                                <dt className="eyebrow !text-slate-500">Barcode</dt>
+                                <dd className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded">{productToDelete.barcode}</dd>
+                            </div>
+                            <div className="flex justify-between gap-3">
+                                <dt className="eyebrow !text-slate-500">Market</dt>
+                                <dd className="capitalize text-slate-800 font-medium">{productToDelete.marketType}</dd>
+                            </div>
+                        </dl>
+                    </>
+                )}
+                confirmLabel="Delete Product"
                 onConfirm={handleConfirmDelete}
-                product={productToDelete}
+                onCancel={handleCancelDelete}
             />
 
             {/* Header */}
@@ -859,13 +844,13 @@ const DatabasePage: React.FC = () => {
                         <div className="flex gap-2 flex-shrink-0">
                             <button
                                 onClick={handleDownloadCSV}
-                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors"
+                                className="flex items-center gap-1.5 px-3.5 py-3 sm:py-2 rounded-lg text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors"
                             >
                                 <DownloadIcon className="w-4 h-4" /> Export CSV
                             </button>
                             <button
                                 onClick={() => handleOpenModal()}
-                                className="press flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm"
+                                className="press flex items-center gap-1.5 px-3.5 py-3 sm:py-2 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm"
                             >
                                 <PlusIcon className="w-4 h-4" /> Add Product
                             </button>
@@ -873,13 +858,13 @@ const DatabasePage: React.FC = () => {
                     )}
                 </div>
                 <div className="mt-4 relative">
-                    <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                     <input
                         type="text"
                         placeholder="Search by product name or barcode…"
                         value={searchTerm}
                         onChange={e => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
                     />
                 </div>
             </div>
@@ -887,7 +872,7 @@ const DatabasePage: React.FC = () => {
             {/* Table */}
             {isLoading ? (
                 <div className="bg-white rounded-xl border border-slate-200/70 shadow-card px-6 py-16 flex flex-col items-center justify-center">
-                    <div className="text-blue-600"><Spinner /></div>
+                    <div className="text-blue-600 [&>svg]:m-0"><Spinner /></div>
                     <p className="mt-3 text-sm font-semibold text-slate-700">Loading products…</p>
                 </div>
             ) : filteredProducts.length === 0 ? (
@@ -896,7 +881,7 @@ const DatabasePage: React.FC = () => {
                         <SearchIcon className="h-7 w-7 text-slate-400" />
                     </div>
                     <p className="text-sm font-semibold text-slate-800">No products found</p>
-                    <p className="text-sm text-slate-400 mt-1">Try a different search term or add a new product.</p>
+                    <p className="text-sm text-slate-500 mt-1">Try a different search term or add a new product.</p>
                 </div>
             ) : (
                 <>
@@ -907,7 +892,7 @@ const DatabasePage: React.FC = () => {
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <p className="font-semibold text-slate-900 leading-snug break-words">{p.productName}</p>
-                                        <span className={`inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
+                                        <span className={`inline-block mt-1.5 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${
                                             p.marketType === 'modern'
                                               ? 'bg-blue-50 text-blue-700 border border-blue-200'
                                               : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -917,14 +902,14 @@ const DatabasePage: React.FC = () => {
                                         <div className="flex gap-1 flex-shrink-0 -mr-1.5 -mt-1.5">
                                             <button
                                                 onClick={() => handleOpenModal(p)}
-                                                className="press h-10 w-10 rounded-lg flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 active:bg-blue-50 transition-colors"
+                                                className="press h-11 w-11 rounded-lg flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 active:bg-blue-50 transition-colors"
                                                 aria-label="Edit product"
                                             >
                                                 <PencilIcon className="w-5 h-5" />
                                             </button>
                                             <button
                                                 onClick={() => handleRequestDelete(p)}
-                                                className="press h-10 w-10 rounded-lg flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 active:bg-red-50 transition-colors"
+                                                className="press h-11 w-11 rounded-lg flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 active:bg-red-50 transition-colors"
                                                 aria-label="Delete product"
                                             >
                                                 <TrashIcon className="w-5 h-5" />
@@ -934,20 +919,20 @@ const DatabasePage: React.FC = () => {
                                 </div>
                                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                                     <div className="col-span-2 flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Barcode</dt>
+                                        <dt className="eyebrow !text-slate-500">Barcode</dt>
                                         <dd className="mt-0.5"><span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded break-all">{p.barcode}</span></dd>
                                     </div>
                                     <div className="col-span-2 flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Batch Format</dt>
+                                        <dt className="eyebrow !text-slate-500">Batch Format</dt>
                                         <dd className="mt-0.5"><span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded break-all">{p.batchNumberFormat}</span></dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">MRP (₹)</dt>
-                                        <dd className="mt-0.5 text-slate-700">{p.mrpApplicable && p.mrp ? `₹${p.mrp.toFixed(2)}` : <span className="text-slate-400">—</span>}</dd>
+                                        <dt className="eyebrow !text-slate-500">MRP (₹)</dt>
+                                        <dd className="mt-0.5 text-slate-700">{p.mrpApplicable && p.mrp ? `₹${p.mrp.toFixed(2)}` : <span className="text-slate-500">—</span>}</dd>
                                     </div>
                                     <div className="flex flex-col">
-                                        <dt className="eyebrow !text-slate-400">Shelf Life</dt>
-                                        <dd className="mt-0.5 text-slate-700">{p.shelfLife && p.shelfLifeUnit ? `${p.shelfLife} ${p.shelfLifeUnit}` : <span className="text-slate-400">—</span>}</dd>
+                                        <dt className="eyebrow !text-slate-500">Shelf Life</dt>
+                                        <dd className="mt-0.5 text-slate-700">{p.shelfLife && p.shelfLifeUnit ? `${p.shelfLife} ${p.shelfLifeUnit}` : <span className="text-slate-500">—</span>}</dd>
                                     </div>
                                 </dl>
                             </div>
@@ -960,14 +945,14 @@ const DatabasePage: React.FC = () => {
                             <table className="w-full text-sm text-left">
                                 <thead className="border-b border-slate-200 bg-slate-50">
                                     <tr>
-                                        <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Product Name</th>
-                                        <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Barcode</th>
-                                        <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Market</th>
-                                        <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Batch Format</th>
-                                        <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">MRP (₹)</th>
-                                        <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Shelf Life</th>
+                                        <th className="px-5 py-3 eyebrow !text-slate-500">Product Name</th>
+                                        <th className="px-5 py-3 eyebrow !text-slate-500">Barcode</th>
+                                        <th className="px-5 py-3 eyebrow !text-slate-500">Market</th>
+                                        <th className="px-5 py-3 eyebrow !text-slate-500">Batch Format</th>
+                                        <th className="px-5 py-3 eyebrow !text-slate-500">MRP (₹)</th>
+                                        <th className="px-5 py-3 eyebrow !text-slate-500">Shelf Life</th>
                                         {user?.role === 'admin' && (
-                                            <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide text-right">Actions</th>
+                                            <th className="px-5 py-3 eyebrow !text-slate-500 text-right">Actions</th>
                                         )}
                                     </tr>
                                 </thead>
@@ -979,7 +964,7 @@ const DatabasePage: React.FC = () => {
                                                 <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded">{p.barcode}</span>
                                             </td>
                                             <td className="px-5 py-4">
-                                                <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
+                                                <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${
                                                     p.marketType === 'modern'
                                                       ? 'bg-blue-50 text-blue-700 border border-blue-200'
                                                       : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -988,21 +973,21 @@ const DatabasePage: React.FC = () => {
                                             <td className="px-5 py-4">
                                                 <span className="font-mono text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded">{p.batchNumberFormat}</span>
                                             </td>
-                                            <td className="px-5 py-4 text-slate-700">{p.mrpApplicable && p.mrp ? `₹${p.mrp.toFixed(2)}` : <span className="text-slate-400">—</span>}</td>
-                                            <td className="px-5 py-4 text-slate-700">{p.shelfLife && p.shelfLifeUnit ? `${p.shelfLife} ${p.shelfLifeUnit}` : <span className="text-slate-400">—</span>}</td>
+                                            <td className="px-5 py-4 text-slate-700">{p.mrpApplicable && p.mrp ? `₹${p.mrp.toFixed(2)}` : <span className="text-slate-500">—</span>}</td>
+                                            <td className="px-5 py-4 text-slate-700">{p.shelfLife && p.shelfLifeUnit ? `${p.shelfLife} ${p.shelfLifeUnit}` : <span className="text-slate-500">—</span>}</td>
                                             {user?.role === 'admin' && (
                                                 <td className="px-5 py-4 text-right">
-                                                    <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                                    <div className="flex justify-end gap-1">
                                                         <button
                                                             onClick={() => handleOpenModal(p)}
-                                                            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                                                            className="h-9 w-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                                                             aria-label="Edit product"
                                                         >
                                                             <PencilIcon className="w-4 h-4" />
                                                         </button>
                                                         <button
                                                             onClick={() => handleRequestDelete(p)}
-                                                            className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                                            className="h-9 w-9 rounded-lg flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                                                             aria-label="Delete product"
                                                         >
                                                             <TrashIcon className="w-4 h-4" />
