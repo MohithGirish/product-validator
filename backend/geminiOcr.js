@@ -46,6 +46,19 @@ function isOutage(err) {
   return /\[(500|502|503|504) /.test(err?.message || '');
 }
 
+// True for Google's "[429 Too Many Requests]", the per-minute or daily quota. The
+// free tier is limited per project per model per day, so one busy day can use it up.
+function isQuotaExceeded(err) {
+  return /\[429 /.test(err?.message || '');
+}
+
+// True when that 429 names the daily limit. Google's body carries the quota's id
+// (e.g. GenerateRequestsPerDayPerProjectPerModel-FreeTier), so per-day and
+// per-minute can be told apart; retrying a per-day 429 cannot succeed until it resets.
+function isDailyQuotaExceeded(err) {
+  return isQuotaExceeded(err) && /PerDay/.test(err.message);
+}
+
 async function callGemini(buffer, mimeType, prompt) {
   if (!isAvailable()) throw new Error('Gemini API key not configured.');
 
@@ -182,6 +195,8 @@ ${userPrompt ? `\nAdditional note from user: ${userPrompt}` : ''}`;
 module.exports = {
   isAvailable,
   isOutage,
+  isQuotaExceeded,
+  isDailyQuotaExceeded,
   extractProductInfo,
   extractBatchInfo,
   extractBatchFormat,

@@ -456,3 +456,27 @@ test('a Gemini error that is not an outage is still shown to the user', () => wi
   assert.equal(res.status, 500);
   assert.match(res.body.error, /404 Not Found/);
 }, tempDbFile(), geminiFailing('[GoogleGenerativeAI Error]: Error fetching from https://example.test/m:generateContent: [404 Not Found] models/gone is not found.')));
+
+// Google's 429 body is a ~2 KB JSON dump that the UI cannot show; the app answers
+// with a short message instead (the full text stays in the server log). When the
+// body names the daily limit, "try again in a minute" would send staff into a loop
+// of failing scans until the day's quota resets, so that case says so.
+test('a daily Gemini quota error is a short message that does not say to retry in a minute', () => withServer(async (server) => {
+  const token = await staffToken(server);
+  const res = await scanBarcode(server, token, '8901725015886');
+  assert.equal(res.status, 500);
+  assert.match(res.body.error, /daily/i);
+  assert.doesNotMatch(res.body.error, /try again in a minute/i);
+  assert.doesNotMatch(res.body.error, /googleapis|@type/);
+  assert.ok(res.body.error.length < 300, `message too long (${res.body.error.length} chars)`);
+}, tempDbFile(), geminiFailing('[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent: [429 Too Many Requests] You exceeded your current quota. [{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}] day limit exceeded on Free Tier.')));
+
+// A burst of scans can hit the per-minute limit; saying "used up for the day" then
+// sends staff to the administrator for something that clears in a minute.
+test('a per-minute Gemini 429 does not claim the daily quota is used up', () => withServer(async (server) => {
+  const token = await staffToken(server);
+  const res = await scanBarcode(server, token, '8901725015886');
+  assert.equal(res.status, 500);
+  assert.doesNotMatch(res.body.error, /used up|scans a day/i);
+  assert.match(res.body.error, /try again in a minute/i);
+}, tempDbFile(), geminiFailing('[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent: [429 Too Many Requests] Quota exceeded for metric generate_content_free_tier_requests, limit: 15 per minute. [{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}]')));

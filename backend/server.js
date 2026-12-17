@@ -141,6 +141,22 @@ async function withGeminiFallback(geminiCall, localCall, label) {
   return { result, engine: 'local' };
 }
 
+// The text shown to the user when an OCR route fails. Google's 429 body is a ~2 KB
+// JSON dump, so it becomes a short message; the routes log the full text before this.
+function ocrErrorMessage(err) {
+  if (geminiOcr.isDailyQuotaExceeded(err)) {
+    // Retrying cannot help until the daily quota resets, so don't suggest it.
+    return 'OCR error: the Gemini daily request limit has been reached, so scans will keep failing until it resets. '
+      + 'Ask the administrator to check the Gemini quota, billing or GEMINI_MODEL setting.';
+  }
+  if (geminiOcr.isQuotaExceeded(err)) {
+    // A 429 that doesn't name the daily limit is the per-minute one (or unclear), which clears on its own.
+    return 'OCR error: the Gemini request limit was reached (a per-minute rate limit or the daily quota). '
+      + 'Try again in a minute. If it keeps failing, ask the administrator to check the Gemini quota, billing or GEMINI_MODEL setting.';
+  }
+  return `OCR error: ${err.message}`;
+}
+
 // ── Auth endpoint ──────────────────────────────────────────────────────────
 
 app.post('/api/auth/login', async (req, res) => {
@@ -335,7 +351,7 @@ app.post('/api/extract-product', requireAuth, ocrRateLimit, upload.single('image
     res.json({ barcode: result.barcode || '', productName: result.productName || '', engine });
   } catch (err) {
     console.error('extract-product error:', err.message);
-    res.status(500).json({ error: `OCR error: ${err.message}` });
+    res.status(500).json({ error: ocrErrorMessage(err) });
   }
 });
 
@@ -358,7 +374,7 @@ app.post('/api/extract-batch', requireAuth, ocrRateLimit, upload.single('image')
     });
   } catch (err) {
     console.error('extract-batch error:', err.message);
-    res.status(500).json({ error: `OCR error: ${err.message}` });
+    res.status(500).json({ error: ocrErrorMessage(err) });
   }
 });
 
@@ -380,7 +396,7 @@ app.post('/api/extract-batch-format', requireAuth, ocrRateLimit, upload.single('
     });
   } catch (err) {
     console.error('extract-batch-format error:', err.message);
-    res.status(500).json({ error: `OCR error: ${err.message}` });
+    res.status(500).json({ error: ocrErrorMessage(err) });
   }
 });
 
@@ -396,7 +412,7 @@ app.post('/api/analyze-image', requireAuth, ocrRateLimit, upload.single('image')
     res.json({ result, engine });
   } catch (err) {
     console.error('analyze-image error:', err.message);
-    res.status(500).json({ error: `OCR error: ${err.message}` });
+    res.status(500).json({ error: ocrErrorMessage(err) });
   }
 });
 
